@@ -12,6 +12,7 @@ namespace Brasov.World
     public sealed class TerrainModel
     {
         readonly Noise _n1, _n2, _n3;
+        readonly float[] _smooth;
         readonly List<HillDef> _hills;
         readonly float[] _urban;
         readonly float[] _roadRef;
@@ -33,6 +34,8 @@ namespace Brasov.World
             _hills = BrasovMap.Hills;
             _urban = new float[UrbanRes * UrbanRes];
             BuildUrbanGrid();
+            _smooth = new float[UrbanRes * UrbanRes];
+            BuildSmoothGrid();
             _roadRef = new float[RoadRefRes * RoadRefRes];
             BuildRoadReference();
         }
@@ -80,6 +83,26 @@ namespace Brasov.World
         }
 
         public float UrbanWeight(float x, float y) => SampleGrid(_urban, UrbanRes, x, y);
+
+        /// <summary>
+        /// Natural height blurred over a few hundred metres: districts are flattened toward this, so a town on a
+        /// plateau or in a valley stays where it is instead of being pulled down to the plain.
+        /// </summary>
+        void BuildSmoothGrid()
+        {
+            float cell = BrasovMap.Size / UrbanRes;
+            var raw = new float[UrbanRes * UrbanRes];
+            Parallel.For(0, UrbanRes, j =>
+            {
+                for (int i = 0; i < UrbanRes; i++)
+                    raw[j * UrbanRes + i] = NaturalHeight(BrasovMap.MinX + (i + 0.5f) * cell, BrasovMap.MinY + (j + 0.5f) * cell);
+            });
+            var tmp = new float[UrbanRes * UrbanRes];
+            BoxBlur(raw, tmp, UrbanRes, 6);
+            BoxBlur(tmp, _smooth, UrbanRes, 6);
+        }
+
+        public float SmoothHeight(float x, float y) => SampleGrid(_smooth, UrbanRes, x, y);
 
         static float SampleGrid(float[] g, int res, float x, float y)
         {
@@ -161,11 +184,9 @@ namespace Brasov.World
             float natural = NaturalHeight(x, y);
             float w = UrbanWeight(x, y);
             if (w <= 0.001f) return natural;
-            float plain = PlainHeight(x, y);
-            float target = plain + (natural - plain) * 0.18f;
-            float h = Mathx.Lerp(natural, target, w);
-            // Noua lake basin.
-            return h;
+            float smooth = SmoothHeight(x, y);
+            float target = smooth + (natural - smooth) * 0.18f;
+            return Mathx.Lerp(natural, target, w);
         }
 
         // ------------------------------------------------------------------ road reference
@@ -370,6 +391,15 @@ namespace Brasov.World
 
         sealed class SegRef { public RoadPath road; public int k; }
 
+        /// <summary>
+        /// Flat band kept beside roads and plazas before blending into the natural ground. It grows with the
+        /// grid step so that no terrain triangle touching a road or plaza is lifted above its surface.
+        /// </summary>
+        public float FlatMargin => Math.Max(0.8f, Step * 1.45f);
+
+        /// <summary>Trails are draped over the ground instead, so they keep a narrow carve.</summary>
+        float RoadFlat(RoadClass c) => c == RoadClass.Trail ? 0.8f : FlatMargin;
+
         void CarveRoads(IList<RoadPath> roads)
         {
             const float cell = 32f;
@@ -378,7 +408,7 @@ namespace Brasov.World
             foreach (var r in roads)
             {
                 if (r.heights == null || r.pts.Count < 2) continue;
-                float reach = r.OuterHalfWidth + Shoulder(r.cls);
+                float reach = r.OuterHalfWidth + RoadFlat(r.cls) + Shoulder(r.cls);
                 for (int k = 0; k < r.pts.Count - 1; k++)
                 {
                     V2 a = r.pts[k], b = r.pts[k + 1];
@@ -411,7 +441,7 @@ namespace Brasov.World
                     {
                         var r = s.road;
                         float d = Mathx.DistancePointSegment(p, r.pts[s.k], r.pts[s.k + 1], out float t);
-                        float inner = r.OuterHalfWidth + 0.8f;
+                        float inner = r.OuterHalfWidth + RoadFlat(r.cls);
                         float outer = inner + Shoulder(r.cls);
                         if (d > outer) continue;
                         float w = d <= inner ? 1f : 1f - Mathx.SmoothStep(inner, outer, d);
@@ -484,22 +514,31 @@ namespace Brasov.World
                 }
         }
 
+        /// <summary>How strongly <see cref="FlattenObb"/> pulls a point to the flat height (1 inside, 0 far away).</summary>
+        public float FlattenWeight(in Obb2 box, V2 p, float blend)
+        {
+            float flat = FlatMargin;
+            var local = box.ToLocal(p);
+            float dx = Math.Max(0f, Math.Abs(local.x) - box.hw), dy = Math.Max(0f, Math.Abs(local.y) - box.hd);
+            float d = Mathx.Sqrt(dx * dx + dy * dy);
+            if (d <= flat) return 1f;
+            if (d >= flat + blend || blend <= 0f) return 0f;
+            return 1f - Mathx.SmoothStep(flat, flat + blend, d);
+        }
+
         /// <summary>Flattens an area to a given height (used for plazas and landmark plinths).</summary>
         public void FlattenObb(in Obb2 box, float y, float blend)
         {
-            var big = box.Expanded(blend);
+            float flat = FlatMargin;
+            var big = box.Expanded(blend + flat);
             float rad = big.BoundingRadius;
             int i0 = Math.Max(0, (int)((box.center.x - rad - BrasovMap.MinX) / Step)), i1 = Math.Min(Res - 1, (int)((box.center.x + rad - BrasovMap.MinX) / Step) + 1);
             int j0 = Math.Max(0, (int)((box.center.y - rad - BrasovMap.MinY) / Step)), j1 = Math.Min(Res - 1, (int)((box.center.y + rad - BrasovMap.MinY) / Step) + 1);
             for (int j = j0; j <= j1; j++)
                 for (int i = i0; i <= i1; i++)
                 {
-                    var p = new V2(X(i), Y(j));
-                    var local = box.ToLocal(p);
-                    float dx = Math.Max(0f, Math.Abs(local.x) - box.hw), dy = Math.Max(0f, Math.Abs(local.y) - box.hd);
-                    float d = Mathx.Sqrt(dx * dx + dy * dy);
-                    if (d > blend) continue;
-                    float w = blend <= 0 ? 1f : 1f - Mathx.SmoothStep(0, blend, d);
+                    float w = FlattenWeight(box, new V2(X(i), Y(j)), blend);
+                    if (w <= 0f) continue;
                     int idx = j * Res + i;
                     H[idx] = Mathx.Lerp(H[idx], y, w);
                 }

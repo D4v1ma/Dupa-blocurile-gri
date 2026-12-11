@@ -84,6 +84,8 @@ namespace Brasov.Jobs
         public List<JobRank> ranks = new List<JobRank>();
         public bool tips;
         public bool darkOnly;
+        /// <summary>Metered jobs (taxi) also earn this much per kilometre driven with a passenger.</summary>
+        public float payPerKm;
 
         public bool IsGig => startHour == endHour;
 
@@ -214,7 +216,8 @@ namespace Brasov.Jobs
             j.ranks = Ranks(("Postman", "Factor poștal", 0, 1f), ("Senior postman", "Factor poștal principal", 200, 1.2f), ("Office head", "Șef de oficiu", 600, 1.5f));
             l.Add(j);
 
-            j = J("taxi", "Taxi driver", "Taximetrist", "Taxi Corona", "Taxi Corona", JobCategory.Transport, JobTemplate.Route, "taxi_corona", 0, 0, 0);
+            j = J("taxi", "Taxi driver", "Taximetrist", "Taxi Corona", "Taxi Corona", JobCategory.Transport, JobTemplate.Route, "taxi_corona", 4, 0, 0);
+            j.payPerKm = 3.5f;
             j.route = RouteStyle.Passengers; j.vehicle = VehicleNeed.Taxi; j.requires = new[] { Qualifications.LicenseB }; j.tips = true; j.tasksPerShift = 5;
             j.description = new LocText("3.5 lei per kilometre. Passengers from the station, the airport and Poiana.", "3,5 lei pe kilometru. Clienți de la gară, de la aeroport și din Poiana.");
             j.ranks = Ranks(("Driver", "Șofer", 0, 1f), ("Experienced driver", "Șofer cu experiență", 200, 1.15f), ("Own licence", "Licență proprie", 700, 1.5f));

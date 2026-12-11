@@ -60,7 +60,8 @@ namespace Brasov.World
         public sealed class Options
         {
             public int seed = 1907;
-            public int heightmapResolution = 1025;
+            /// <summary>Fixed for everyone (not a quality setting) so that online players share the same city.</summary>
+            public int heightmapResolution = 2049;
             public float treeDensity = 1f;
             public float buildingDensity = 1f;
             public bool generateForests = true;
@@ -224,6 +225,8 @@ namespace Brasov.World
         {
             int id = 0;
             foreach (var d in BrasovMap.Districts)
+                if (d.style == DistrictStyle.Schei) GenerateScheiLanes(d, ref id);
+            foreach (var d in BrasovMap.Districts)
             {
                 if (d.style != DistrictStyle.Blocks && d.style != DistrictStyle.ModernResidential && d.style != DistrictStyle.Industrial && d.style != DistrictStyle.Suburban && d.style != DistrictStyle.NewCenter)
                     continue;
@@ -265,6 +268,59 @@ namespace Brasov.World
                 }
             }
         }
+
+        /// <summary>Schei: narrow lanes winding up the valley between the hills.</summary>
+        void GenerateScheiLanes(DistrictDef d, ref int id)
+        {
+            var rng = new Rng(Rng.StableHash(d.id + "lanes") ^ _o.seed);
+            int next = id;
+            V2 along = V2.FromHeading(d.gridHeading), across = new V2(along.y, -along.x);
+            Mathx.PolygonBounds(d.polygon, out V2 mn, out V2 mx);
+            V2 center = (mn + mx) * 0.5f;
+            float ext = V2.Distance(mn, mx) * 0.6f;
+            for (float s = -ext + rng.Range(10f, 40f); s <= ext; s += rng.Range(55f, 80f))
+            {
+                // A gently wandering line along the valley.
+                var raw = new List<V2>();
+                float wobble = rng.Range(-0.3f, 0.3f), phase = rng.Range(0f, 6.28f);
+                for (float t = -ext; t <= ext; t += 12f)
+                {
+                    float off = s + Mathx.Sin(t / 90f + phase) * 9f + t * wobble * 0.08f;
+                    raw.Add(center + along * t + across * off);
+                }
+                var inside = new List<V2>();
+                void Flush()
+                {
+                    if (inside.Count >= 2 && Mathx.PolylineLength(inside) > 60f)
+                    {
+                        var pts = Mathx.SmoothPolyline(inside, 8f);
+                        if (!TooCloseToParallelRoad(pts[0], pts[pts.Count - 1], 24f))
+                        {
+                            RoadPath.Widths(RoadClass.Alley, out float half, out float side);
+                            _city.roads.Add(new RoadPath
+                            {
+                                id = "ulita_" + d.id + "_" + (next++), name = ScheiNames[rng.Range(0, ScheiNames.Length)], cls = RoadClass.Alley,
+                                pts = pts, halfWidth = half * 0.85f, sidewalk = side * 0.8f, procedural = true, districtId = d.id
+                            });
+                        }
+                    }
+                    inside = new List<V2>();
+                }
+                foreach (var p in raw)
+                {
+                    if (d.Contains(p) && BrasovMap.InBounds(p, 30f)) inside.Add(p);
+                    else Flush();
+                }
+                Flush();
+            }
+            id = next;
+        }
+
+        static readonly string[] ScheiNames =
+        {
+            "Strada Prundului", "Strada Pe Tocile", "Strada Constantin Brâncoveanu", "Strada Cetății", "Strada Ecaterina Teodoroiu",
+            "Strada Curcanilor", "Strada Coastei", "Strada Măgurei", "Strada Pe Coastă", "Strada Valea Cetății",
+        };
 
         static readonly string[] AlleyNames =
         {
@@ -396,6 +452,16 @@ namespace Brasov.World
                     V2 e0 = g.polygon[1] - g.polygon[0], e1 = g.polygon[3] - g.polygon[0];
                     var box = new Obb2((g.polygon[0] + g.polygon[2]) * 0.5f, e0.Length, e1.Length, e1.Heading);
                     _city.heights.FlattenObb(box, y - 0.02f, 6f);
+                    // Roads entering the plaza follow the flattened ground so their surfaces stay on top of it.
+                    foreach (var road in _city.roads)
+                    {
+                        if (road.heights == null) continue;
+                        for (int i = 0; i < road.pts.Count; i++)
+                        {
+                            float w = _city.heights.FlattenWeight(box, road.pts[i], 6f);
+                            if (w > 0f) road.heights[i] = Mathx.Lerp(road.heights[i], y + 0.04f, w);
+                        }
+                    }
                 }
             }
         }
@@ -566,7 +632,8 @@ namespace Brasov.World
                 if (d != null && rng.Value > d.density * _o.buildingDensity) { s += w + gap; continue; }
                 V2 c = p + dir * (w * 0.5f) + normal * (road.OuterHalfWidth + setback + depth * 0.5f);
                 var box = new Obb2(c, w, depth, (-normal).Heading);
-                float roadClear = setback * 0.6f + 0.3f;
+                // Never ask for more clearance than the setback itself (old town facades stand right behind the sidewalk).
+                float roadClear = Math.Min(setback * 0.6f + 0.3f, Math.Max(0.05f, setback - 0.15f));
                 float maxSlope = d == null ? 3f : d.style == DistrictStyle.Schei ? 7f : d.style == DistrictStyle.Resort ? 6f : 4.5f;
                 float bgap = d != null && d.style == DistrictStyle.OldTown ? 0.1f : Math.Max(1f, gap * 0.8f);
                 if (CanPlace(box, roadClear, bgap, d, maxSlope))
@@ -694,8 +761,8 @@ namespace Brasov.World
             Mathx.PolygonBounds(d.polygon, out V2 mn, out V2 mx);
             V2 center = (mn + mx) * 0.5f;
             float ext = V2.Distance(mn, mx) * 0.6f;
-            float stepA = d.style == DistrictStyle.Industrial ? 90f : 34f;
-            float stepB = d.style == DistrictStyle.Industrial ? 80f : 62f;
+            float stepA = d.style == DistrictStyle.Industrial ? 90f : 30f;
+            float stepB = d.style == DistrictStyle.Industrial ? 80f : 54f;
             for (float a = -ext; a <= ext; a += stepA)
             {
                 for (float b = -ext; b <= ext; b += stepB)
@@ -710,7 +777,7 @@ namespace Brasov.World
                     bool flip = rng.Chance(0.3f);
                     float yaw = (flip ? ax : ac).Heading + (rng.Chance(0.5f) ? Mathx.PI : 0f);
                     var box = new Obb2(c, w, depth, yaw);
-                    float gap = d.style == DistrictStyle.Industrial ? 14f : 16f;
+                    float gap = d.style == DistrictStyle.Industrial ? 14f : 13f;
                     if (CanPlace(box, 5f, gap, d, 4.5f)) Add(MakeBuilding(d, box, rng, null));
                 }
             }
