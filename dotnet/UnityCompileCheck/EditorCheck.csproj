@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Editor tooling scripts compiled with UNITY_EDITOR against UnityEditor.dll. -->
+  <Import Project="UnityCheck.props" />
+  <PropertyGroup>
+    <AssemblyName>Brasov.Editor</AssemblyName>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" PrivateAssets="all" />
+    <Reference Include="UnityEditor">
+      <HintPath>$(PkgUnity3D_SDK)/lib/UnityEditor.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <ProjectReference Include="RuntimeCheckLegacy.csproj" />
+    <Compile Include="$(BrasovAssets)Editor/**/*.cs" />
+  </ItemGroup>
+</Project>

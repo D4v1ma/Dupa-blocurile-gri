@@ -1,0 +1,19 @@
+{
+    "name": "Brasov.Editor",
+    "rootNamespace": "Brasov.EditorTools",
+    "references": [
+        "Brasov.Core",
+        "Brasov.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

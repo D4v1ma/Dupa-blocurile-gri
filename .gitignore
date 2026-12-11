@@ -1,0 +1,49 @@
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Assets/Plugins/Editor/JetBrains*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+
+# IDE / Unity generated solution files (root only; our own tools keep theirs)
+/*.csproj
+/*.sln
+/*.slnx
+/*.unityproj
+/*.suo
+/*.tmp
+/*.user
+/*.userprefs
+/*.pidb
+/*.booproj
+/*.svd
+/*.pdb
+/*.mdb
+/*.opendb
+/*.VC.db
+.vs/
+.vscode/
+.idea/
+.DS_Store
+
+# Builds
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# .NET tooling outside Unity (dedicated server, tests, compile checks)
+dotnet/**/bin/
+dotnet/**/obj/
+dotnet/**/TestResults/
+serverdata/

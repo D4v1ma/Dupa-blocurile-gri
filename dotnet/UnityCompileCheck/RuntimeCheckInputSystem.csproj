@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runtime scripts, new Input System path (API surface stubbed in Stubs/). -->
+  <Import Project="UnityCheck.props" />
+  <PropertyGroup>
+    <AssemblyName>Brasov.Runtime.InputSystemCheck</AssemblyName>
+    <DefineConstants>$(DefineConstants);ENABLE_INPUT_SYSTEM;BRASOV_INPUT_SYSTEM</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(BrasovAssets)Runtime/**/*.cs" />
+    <Compile Include="Stubs/InputSystemStub.cs" />
+  </ItemGroup>
+</Project>

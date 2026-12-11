@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runtime scripts, legacy Input Manager path. -->
+  <Import Project="UnityCheck.props" />
+  <PropertyGroup>
+    <AssemblyName>Brasov.Runtime</AssemblyName>
+    <DefineConstants>$(DefineConstants);ENABLE_LEGACY_INPUT_MANAGER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(BrasovAssets)Runtime/**/*.cs" />
+  </ItemGroup>
+</Project>

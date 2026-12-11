@@ -1,0 +1,16 @@
+<Project>
+  <!-- Compiles the Unity scripts against UnityEngine reference assemblies (from NuGet) so that
+       C# errors are caught without opening the Unity Editor. Unity itself is the source of truth;
+       this is a fast CI safety net. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputType>Library</OutputType>
+    <DefineConstants>$(DefineConstants);UNITY_STANDALONE;UNITY_2021_3_OR_NEWER;UNITY_64;ENABLE_MONO;NET_STANDARD_2_1</DefineConstants>
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" PrivateAssets="all" />
+    <ProjectReference Include="../BrasovCore/BrasovCore.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project>
+  <!-- Shared settings: match Unity 6's C# compiler (C# 9) so code that builds here builds in Unity. -->
+  <PropertyGroup>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0414</NoWarn>
+    <BrasovAssets>$(MSBuildThisFileDirectory)../Assets/Brasov/</BrasovAssets>
+  </PropertyGroup>
+</Project>

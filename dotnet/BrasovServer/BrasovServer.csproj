@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Headless dedicated server for Online mode. Runs anywhere .NET 8 runs (no Unity needed). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>BrasovServer</AssemblyName>
+    <RootNamespace>Brasov.Server</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BrasovCore/BrasovCore.csproj" />
+  </ItemGroup>
+</Project>
