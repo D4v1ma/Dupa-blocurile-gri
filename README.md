@@ -1,6 +1,6 @@
 # După Blocurile Gri
 
-*Behind the Grey Blocks*: a life game set in Brașov, Romania, made in Unity 6.
+*Behind the Grey Blocks*: a life game set in Brașov, Romania, made in Unity 6.7 LTS.
 
 You arrive at the railway station with a suitcase and 180 lei. You find work, pay the întreținere, take the 4 bus to Răcădău, ride the cable car up Tâmpa, and slowly make a life between the communist blocks and the old town under the mountain. Every time you log in, the city has changed a little: new blocks go up in places nobody cares about, and the local news reports on them.
 
@@ -53,7 +53,7 @@ The game has a dark side that is **off by default**: street gangs, drug dealing,
 
 ## Graphics
 
-- **Rendering**: built-in render pipeline with deferred shading, linear colour and HDR.
+- **Rendering**: built-in render pipeline with deferred shading, linear colour and HDR. Unity 6.7 still supports this pipeline but has deprecated it, and Unity 7 removes it.
 - **Materials**: custom physically based shaders. Wetness, puddles and snow build up on surfaces with the weather, and every texture is procedural.
 - **Sky and terrain**: a procedural sky with sun and moon, two layers of drifting clouds, stars at night and lightning. The terrain is shaped like the real valley, Tâmpa and the hills around it.
 - **Post-processing** (Post Processing v2): ambient occlusion, screen-space reflections, eye adaptation, bloom, motion blur, colour grading, film grain, and FXAA, SMAA or TAA.
@@ -61,9 +61,11 @@ The game has a dark side that is **off by default**: street gangs, drug dealing,
 
 ## Getting started
 
-1. Install **Unity 6000.0.23f1** (Unity 6) from Unity Hub, with build support for your platform.
-2. Clone this repository and open its folder as a project in Unity Hub. Unity imports the Input System and Post Processing packages. If it asks to enable the new input backend and restart, choose **Yes**; both input backends are supported.
+1. Install **Unity 6000.7.0f1** (Unity 6.7 LTS) from Unity Hub, with build support for your platform.
+2. Clone this repository and open its folder as a project in Unity Hub. Unity loads the Input System, which ships with the editor in 6.7, and the Post Processing package.
+   - Post Processing shows a one-time notice that the package is deprecated. Dismiss it; the game still uses it with the built-in render pipeline.
 3. On first open, the editor runs **Brasov ▸ Setup Project** by itself. You can run it again at any time. It does the following:
+   - offers to switch input handling to the Input System, because 6.7 deprecates the old Input Manager. Choose **Switch and restart**; the game works with either;
    - turns on linear colour and run-in-background;
    - creates the startup scene `Assets/Brasov/Scenes/Brasov.unity` and puts it first in the build list;
    - adds gamepad axes for the old Input Manager;
@@ -153,7 +155,8 @@ The other compile checks cover the Input System path, editor-only code, post-pro
 
 Coding rules:
 
-- The code targets C# 9 and .NET Standard 2.1, like Unity 6.
+- The code targets C# 9 and .NET Standard 2.1, which Unity 6.7 compiles.
+- Code for older Unity versions sits behind version checks such as `#if UNITY_6000_3_OR_NEWER`; the compile checks build those older paths.
 - Text the player sees is written in English and Romanian.
 
 Full player builds in CI need a Unity licence. Add the `UNITY_LICENSE`, `UNITY_EMAIL` and `UNITY_PASSWORD` secrets and set the repository variable `UNITY_BUILD` to `true` to turn them on.

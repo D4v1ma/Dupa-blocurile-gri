@@ -9,6 +9,11 @@ using Brasov.Sim;
 using Brasov.World;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if UNITY_6000_3_OR_NEWER
+using MeshHandle = UnityEngine.EntityId;
+#else
+using MeshHandle = System.Int32;
+#endif
 
 namespace Brasov.Game
 {
@@ -111,7 +116,7 @@ namespace Brasov.Game
             });
             while (!roadTask.IsCompleted) yield return null;
             if (roadTask.IsFaulted) throw roadTask.Exception.GetBaseException();
-            var bakeList = new List<(MeshCollider col, int meshId)>();
+            var bakeList = new List<(MeshCollider col, MeshHandle meshId)>();
             int ri = 0;
             foreach (var (key, origin, surface, detail) in roadTask.Result)
             {
@@ -124,7 +129,7 @@ namespace Brasov.Game
                     go.isStatic = true;
                     view.surface = go.GetComponent<MeshRenderer>();
                     var col = go.AddComponent<MeshCollider>();
-                    bakeList.Add((col, mesh.GetInstanceID()));
+                    bakeList.Add((col, HandleOf(mesh)));
                 }
                 if (detail != null)
                 {
@@ -136,7 +141,7 @@ namespace Brasov.Game
                 if (++ri % 24 == 0) { progress?.Invoke(0.2f + 0.08f * ri / roadTask.Result.Count, new LocText("Paving the streets…", "Se asfaltează străzile…")); yield return null; }
             }
             // Cook road colliders on worker threads, then assign (cheap once cooked).
-            var ids = new int[bakeList.Count];
+            var ids = new MeshHandle[bakeList.Count];
             for (int i = 0; i < ids.Length; i++) ids[i] = bakeList[i].meshId;
             var bake = Task.Run(() => Parallel.For(0, ids.Length, i => Physics.BakeMesh(ids[i], false)));
             while (!bake.IsCompleted) yield return null;
@@ -167,18 +172,18 @@ namespace Brasov.Game
             progress?.Invoke(0.36f, new LocText("Restoring the landmarks…", "Se restaurează monumentele…"));
             _landmarkRoot = new GameObject("Landmarks").transform;
             _landmarkRoot.SetParent(transform, false);
-            var lmBake = new List<(MeshCollider col, int id)>();
+            var lmBake = new List<(MeshCollider col, MeshHandle id)>();
             foreach (var (def, arrays) in landmarkTask.Result)
             {
                 var mesh = arrays.ToMesh();
                 var go = SceneUtil.MeshObject("Landmark_" + def.id, _landmarkRoot, mesh, arrays.Materials(lib));
                 go.transform.position = new Vector3(def.position.x, 0f, def.position.y);
                 var col = go.AddComponent<MeshCollider>();
-                lmBake.Add((col, mesh.GetInstanceID()));
+                lmBake.Add((col, HandleOf(mesh)));
                 _landmarks.Add(go);
                 yield return null;
             }
-            var lmIds = new int[lmBake.Count];
+            var lmIds = new MeshHandle[lmBake.Count];
             for (int i = 0; i < lmIds.Length; i++) lmIds[i] = lmBake[i].id;
             var lmTask = Task.Run(() => Parallel.For(0, lmIds.Length, i => Physics.BakeMesh(lmIds[i], false)));
             while (!lmTask.IsCompleted) yield return null;
@@ -556,6 +561,16 @@ namespace Brasov.Game
         // ------------------------------------------------------------------ queries
 
         /// <summary>Ground height at a map point (terrain, roads and roofs ignored).</summary>
+        /// <summary>The handle Physics.BakeMesh takes: an EntityId from Unity 6.3 (GetInstanceID is an error from 6.5).</summary>
+        static MeshHandle HandleOf(Mesh mesh)
+        {
+#if UNITY_6000_3_OR_NEWER
+            return mesh.GetEntityId();
+#else
+            return mesh.GetInstanceID();
+#endif
+        }
+
         public float GroundHeight(float x, float z) => City != null ? City.heights.Sample(x, z) : 0f;
 
         /// <summary>Highest walkable surface below a point (roads, sidewalks, plazas or terrain).</summary>

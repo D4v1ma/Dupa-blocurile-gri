@@ -50,6 +50,7 @@ namespace Brasov.EditorTools
             try
             {
                 Player(done);
+                InputHandling(done, fromMenu);
                 InputAxes(done);
                 RenderAssetsAsset(done);
                 AlwaysIncludedShaders(done);
@@ -98,6 +99,41 @@ namespace Brasov.EditorTools
                 PlayerSettings.defaultIsNativeResolution = true;
                 done.Add("borderless fullscreen by default");
             }
+        }
+
+        // ------------------------------------------------------------------ input handling
+
+        /// <summary>
+        /// Unity 6.7 deprecates the old Input Manager and ships the Input System as a core package. The game reads
+        /// input through either, so switch to the Input System when it is there. The editor must restart to apply it:
+        /// ask once per project (always switch in batch builds, where the player scripts are compiled afresh).
+        /// </summary>
+        static void InputHandling(List<string> done, bool fromMenu)
+        {
+#if UNITY_6000_7_OR_NEWER
+            if (System.Type.GetType("UnityEngine.InputSystem.InputSystem, Unity.InputSystem") == null) return; // no package: keep the old manager
+            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            if (assets == null || assets.Length == 0 || assets[0] == null) return;
+            var so = new SerializedObject(assets[0]);
+            var handler = so.FindProperty("activeInputHandler"); // 0 Input Manager (old), 1 Input System, 2 both
+            if (handler == null || handler.intValue == 1) return;
+            bool batch = Application.isBatchMode;
+            string askedKey = "Brasov.InputHandlingAsked." + Application.dataPath;
+            if (!batch)
+            {
+                if (!fromMenu && EditorPrefs.GetBool(askedKey, false)) return;
+                EditorPrefs.SetBool(askedKey, true);
+                if (!EditorUtility.DisplayDialog("Brasov",
+                        "Unity 6.7 deprecates the old Input Manager. Switch this project to the Input System package?\n\nThe game supports both; Unity restarts to apply the change.",
+                        "Switch and restart", "Not now"))
+                    return;
+            }
+            handler.intValue = 1;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            done.Add("input handling set to the Input System package");
+            if (!batch) EditorApplication.delayCall += () => EditorApplication.OpenProject(Directory.GetCurrentDirectory());
+#endif
         }
 
         // ------------------------------------------------------------------ old Input Manager axes

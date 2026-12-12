@@ -99,7 +99,9 @@ namespace Brasov.Game
 
         static T[] FindAll<T>() where T : UnityEngine.Object
         {
-#if UNITY_2023_1_OR_NEWER
+#if UNITY_6000_4_OR_NEWER
+            return FindObjectsByType<T>();
+#elif UNITY_2023_1_OR_NEWER
             return FindObjectsByType<T>(FindObjectsSortMode.None);
 #else
             return FindObjectsOfType<T>();

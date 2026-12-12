@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Editor tooling scripts compiled with UNITY_EDITOR against UnityEditor.dll. -->
+  <!-- Editor tooling scripts compiled with UNITY_EDITOR against UnityEditor.dll. The project targets Unity 6.7, so its
+       6.7-only editor code is compiled as well (it uses long-standing editor APIs that these references also have). -->
   <Import Project="UnityCheck.props" />
   <PropertyGroup>
     <AssemblyName>Brasov.Editor</AssemblyName>
-    <DefineConstants>$(DefineConstants);UNITY_EDITOR</DefineConstants>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_6000_7_OR_NEWER</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" PrivateAssets="all" />

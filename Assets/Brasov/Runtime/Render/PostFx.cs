@@ -1,6 +1,9 @@
 using UnityEngine;
 #if BRASOV_PPV2
 using UnityEngine.Rendering.PostProcessing;
+// Post Processing v2 3.6.0 (the version for Unity 6.7) marks PostProcessLayer, PostProcessVolume and
+// PostProcessProfile obsolete because the package is deprecated. It still works with the Built-in Render Pipeline.
+#pragma warning disable CS0618
 #endif
 
 namespace Brasov.Game

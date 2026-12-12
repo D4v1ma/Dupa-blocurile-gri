@@ -59,7 +59,9 @@ namespace Brasov.Game
             cam.nearClipPlane = 0.12f;
             cam.farClipPlane = 4000f;
             cam.allowHDR = true;
-            cam.useOcclusionCulling = false;
+#if !UNITY_6000_7_OR_NEWER
+            cam.useOcclusionCulling = false; // deprecated in 6.7; the generated city has no baked occlusion data either way
+#endif
             go.AddComponent<AudioListener>();
             var rig = go.AddComponent<CameraRig>();
             rig.Cam = cam;
