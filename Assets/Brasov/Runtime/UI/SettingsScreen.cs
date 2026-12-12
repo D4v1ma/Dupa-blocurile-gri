@@ -59,7 +59,7 @@ namespace Brasov.Game
             Rect page;
             if (InMenu)
             {
-                if (Root.Ui.Top != this) return;
+                if (!MenuLayout.IsActivePage(this)) return;
                 page = MenuLayout.Page(1000f);
                 Ui.Panel(new Rect(page.x - 30, page.y - 20, page.width + 60, page.height + 30), 0.78f);
             }

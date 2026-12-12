@@ -37,6 +37,8 @@ namespace Brasov.Game
         float _bannerUntil;
 
         public UiScreen Top => _stack.Count > 0 ? _stack[_stack.Count - 1] : null;
+        /// <summary>The screen <paramref name="fromTop"/> places below the top one (0 = top).</summary>
+        public UiScreen At(int fromTop) => fromTop >= 0 && fromTop < _stack.Count ? _stack[_stack.Count - 1 - fromTop] : null;
         public int Count => _stack.Count;
         public bool WantsCursor { get { foreach (var s in _stack) if (s.WantsCursor) return true; return false; } }
         public bool BlocksGame => Top != null && Top.BlocksGame;

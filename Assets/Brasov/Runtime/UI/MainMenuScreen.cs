@@ -40,6 +40,22 @@ namespace Brasov.Game
             Ui.Shadowed(new Rect(Left + 2, 178, 1200, 34), line, 22, TextAnchor.UpperLeft, new Color(0.9f, 0.88f, 0.82f), false);
         }
 
+        /// <summary>
+        /// True when <paramref name="page"/> is the menu page in front: on top, or only covered by a dialog
+        /// (a question, a message, the host settings). Pages under another page are not drawn.
+        /// </summary>
+        public static bool IsActivePage(UiScreen page)
+        {
+            var ui = GameRoot.I.Ui;
+            for (int i = 0; i < ui.Count; i++)
+            {
+                var s = ui.At(i);
+                if (s is ConfirmScreen || s is MessageScreen || s is HostGameScreen) continue;
+                return s == page;
+            }
+            return false;
+        }
+
         public static bool BackButton(Rect page)
         {
             return Ui.Button(new Rect(page.x, page.yMax - 56, 200, 52), "‹ " + Loc.T("Back", "Înapoi"));
@@ -93,7 +109,7 @@ namespace Brasov.Game
             MenuLayout.Backdrop();
             MenuLayout.Logo();
             DrawFooter();
-            if (Root.Ui.Top != this) return;
+            if (!MenuLayout.IsActivePage(this)) return;
 
             float x = MenuLayout.Left, y = MenuLayout.Top + 10f, w = 520f, h = 58f;
             float slide = (1f - _appear) * -60f;
@@ -124,7 +140,7 @@ namespace Brasov.Game
             string dark = Root.Settings.darkContent ? Loc.T("18+ content on", "Conținut 18+ pornit") : Loc.T("18+ content off", "Conținut 18+ oprit");
             Ui.Label(new Rect(MenuLayout.Left, y, 700, 30), $"v{GameRoot.Version} · {dark}", 17, TextAnchor.MiddleLeft, Ui.Dim);
 
-            if (Root.Ui.Top == this)
+            if (MenuLayout.IsActivePage(this))
             {
                 // Quick language switch.
                 float bx = Ui.W - 250f;
@@ -189,7 +205,7 @@ namespace Brasov.Game
 
         public override void Draw()
         {
-            if (Root.Ui.Top != this) return;
+            if (!MenuLayout.IsActivePage(this)) return;
             var page = MenuLayout.Page(900f);
             bool story = _mode == GameMode.Story;
             Ui.Title(new Rect(page.x, page.y, page.width, 60), story ? Loc.T("Story", "Poveste") : Loc.T("Sandbox", "Sandbox"),
@@ -338,7 +354,7 @@ namespace Brasov.Game
 
         public override void Draw()
         {
-            if (Root.Ui.Top != this) return;
+            if (!MenuLayout.IsActivePage(this)) return;
             var page = MenuLayout.Page(760f);
             bool story = _mode == GameMode.Story;
             Ui.Panel(new Rect(page.x - 30, page.y - 20, page.width + 60, page.height + 30), 0.75f);
@@ -500,7 +516,7 @@ namespace Brasov.Game
 
         public override void Draw()
         {
-            if (Root.Ui.Top != this) return;
+            if (!MenuLayout.IsActivePage(this)) return;
             var page = MenuLayout.Page(1120f);
             Ui.Panel(new Rect(page.x - 30, page.y - 20, page.width + 60, page.height + 30), 0.75f);
             Ui.Title(new Rect(page.x, page.y, page.width, 60), Loc.T("Online", "Online"),
@@ -748,7 +764,7 @@ namespace Brasov.Game
 
         public override void Draw()
         {
-            if (Root.Ui.Top != this) return;
+            if (!MenuLayout.IsActivePage(this)) return;
             var page = MenuLayout.Page(980f);
             Ui.Panel(new Rect(page.x - 30, page.y - 20, page.width + 60, page.height + 30), 0.75f);
             Ui.Title(new Rect(page.x, page.y, page.width, 60), Loc.T("Credits", "Credite"));
