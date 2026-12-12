@@ -1,0 +1,12 @@
+<Project>
+  <!-- Shared settings from dotnet/Directory.Build.props (MSBuild only loads the nearest file). -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Several projects live in this folder. Each gets its own obj/ and bin/: with a shared obj/ their restores
+       overwrite each other's project.assets.json (EditorCheck then randomly loses its UnityEditor reference),
+       and the four runtime checks would overwrite each other's Brasov.Runtime.dll. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/$(MSBuildProjectName)/</BaseOutputPath>
+  </PropertyGroup>
+</Project>
