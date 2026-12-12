@@ -42,7 +42,7 @@ namespace Brasov.Game
         Transform _target;
         Rigidbody _targetBody;
         float _yaw, _pitch = 12f, _distance = 4.2f, _vehicleDistance = 6.5f, _vehicleHeight = 2.2f;
-        float _lookReturnTimer, _shake, _fov = 70f, _baseFov = 70f, _menuAngle;
+        float _lookReturnTimer, _shake, _fov = 70f, _baseFov = 70f, _menuAngle, _fixedFov;
         Vector3 _menuFocus, _smoothPos, _dialogueA, _dialogueB, _velocity;
         bool _firstPersonInVehicle;
         GameSettings _settings;
@@ -148,11 +148,15 @@ namespace Brasov.Game
 
         public void EndDialogue() => CurrentMode = _targetBody != null ? Mode.Vehicle : Mode.Follow;
 
-        public void Fixed(Vector3 pos, Vector3 lookAt)
+        /// <summary>A still shot; <paramref name="fov"/> 0 keeps the player's field of view.</summary>
+        public void Fixed(Vector3 pos, Vector3 lookAt, float fov = 0f)
         {
             CurrentMode = Mode.Fixed;
+            MenuFade = 0f;
+            _fixedFov = fov;
             transform.position = pos;
             transform.rotation = Quaternion.LookRotation(lookAt - pos);
+            if (fov > 0f) { _fov = fov; Cam.fieldOfView = fov; }
             Post.Cut();
         }
 
@@ -178,6 +182,8 @@ namespace Brasov.Game
         {
             float dt = Time.unscaledDeltaTime;
             float fovTarget = _baseFov;
+            if (CurrentMode != Mode.Menu) MenuFade = 0f;
+            if (CurrentMode == Mode.Fixed && _fixedFov > 0f) fovTarget = _fixedFov;
             switch (CurrentMode)
             {
                 case Mode.Menu:

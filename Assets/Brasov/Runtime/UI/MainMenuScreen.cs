@@ -306,15 +306,15 @@ namespace Brasov.Game
             _baseYaw = yaw * Mathf.Rad2Deg;
             _faceYaw = _baseYaw + 20f;
 
-            V2 camPos2 = charPos + fwd * 3.6f;
+            V2 camPos2 = charPos + fwd * 3.4f;
             _camPos = new Vector3(camPos2.x, world.GroundHeight(camPos2.x, camPos2.y) + 1.45f, camPos2.y);
             var chest = _spot + Vector3.up * 1.05f;
             var forward = (chest - _camPos);
             forward.y = 0f;
             var right = Vector3.Cross(Vector3.up, forward.normalized).normalized;
             // Look a little to the left of the character so they stand in the right half, next to the panel.
-            _camLook = chest - right * 1.35f;
-            Root.Rig.Fixed(_camPos, _camLook);
+            _camLook = chest - right * 0.85f;
+            Root.Rig.Fixed(_camPos, _camLook, 42f);
 
             _puppet = CharacterPuppet.Create(_look, null, Layers.Npc, 0);
             _puppet.transform.position = _spot;

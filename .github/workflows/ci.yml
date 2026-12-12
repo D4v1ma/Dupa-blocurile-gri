@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core library, tests and server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build core (.NET Standard 2.1, C# 9, like Unity)
+        run: dotnet build dotnet/BrasovCore/BrasovCore.csproj -nologo -c Release
+      - name: Unit tests
+        run: dotnet test dotnet/BrasovCore.Tests/BrasovCore.Tests.csproj -nologo -c Release
+      - name: Dedicated server
+        run: dotnet publish dotnet/BrasovServer/BrasovServer.csproj -nologo -c Release -o out/server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brasov-server
+          path: out/server
+
+  unity-compile-check:
+    name: Unity scripts compile check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [RuntimeCheckLegacy, RuntimeCheckInputSystem, RuntimeCheckInEditor, RuntimeCheckPostFx, EditorCheck]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile ${{ matrix.project }}
+        run: dotnet build dotnet/UnityCompileCheck/${{ matrix.project }}.csproj -nologo
+
+  # Full player builds need a Unity licence. To turn them on, add the repository secrets
+  # UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD and set the repository variable UNITY_BUILD to "true".
+  unity-build:
+    name: Unity player (${{ matrix.target }})
+    if: ${{ vars.UNITY_BUILD == 'true' }}
+    needs: [core, unity-compile-check]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [StandaloneWindows64, StandaloneLinux64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-${{ matrix.target }}-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-${{ matrix.target }}-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: ${{ matrix.target }}
+          buildMethod: Brasov.EditorTools.Builder.BuildFromCommandLine
+          buildName: DupaBlocurileGri
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DupaBlocurileGri-${{ matrix.target }}
+          path: build/${{ matrix.target }}
