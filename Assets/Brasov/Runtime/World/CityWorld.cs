@@ -96,6 +96,8 @@ namespace Brasov.Game
             terrainRoot.SetParent(transform, false);
             float snowLine = TerrainBuilder.SnowLine(weather.temperature, weather.snowCover);
             yield return Terrain.Build(city, Splat, lib, s, terrainRoot, weather.snowCover, snowLine, p => progress?.Invoke(0.05f + p * 0.15f, new LocText("Raising Tâmpa and Postăvarul…", "Se ridică Tâmpa și Postăvarul…")));
+            // Make sure the ground really shows up on this machine (shader, build stripping...).
+            yield return Terrain.EnsureVisible(city, lib, terrainRoot);
 
             // Construction records become buildings; plots they replace (old garages) disappear.
             foreach (var r in construction ?? new List<NewBuildingRecord>()) ApplyRecord(r, false);

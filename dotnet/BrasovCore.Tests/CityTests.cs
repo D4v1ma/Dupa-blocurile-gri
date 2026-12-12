@@ -146,6 +146,53 @@ namespace Brasov.Tests
         }
 
         [Fact]
+        public void GrassStaysOffRoadsPavingWaterAndBuildings()
+        {
+            var splat = SplatMap.Build(_c, 2048);
+            // Road centre lines of drivable roads.
+            int onRoad = 0, roadSamples = 0;
+            foreach (var r in _c.roads)
+            {
+                if (!r.AllowsCars || r.pts.Count < 2) continue;
+                for (int k = 0; k < r.pts.Count - 1; k += 3)
+                {
+                    var p = V2.Lerp(r.pts[k], r.pts[k + 1], 0.5f);
+                    roadSamples++;
+                    if (splat.GrassAt(p.x, p.y) > 0.05f) onRoad++;
+                }
+            }
+            Assert.True(roadSamples > 500);
+            Assert.True(onRoad < roadSamples / 100, $"grass on {onRoad} of {roadSamples} road samples");
+            // Building centres and paved squares.
+            int inBuildings = _c.buildings.Count(b => splat.GrassAt(b.box.center.x, b.box.center.y) > 0.01f);
+            Assert.True(inBuildings < _c.buildings.Count / 200, $"grass in {inBuildings} buildings");
+            foreach (var g in _c.grounds.Where(g => g.material != GroundMaterial.Grass && g.polygon.Count >= 3))
+            {
+                var centre = V2.Zero;
+                foreach (var v in g.polygon) centre += v;
+                centre = centre * (1f / g.polygon.Count);
+                if (Mathx.PointInPolygon(centre, g.polygon)) Assert.True(splat.GrassAt(centre.x, centre.y) < 0.01f, $"grass on {g.id}");
+            }
+            Assert.True(splat.GrassAt(BrasovMap.LakeNoua.x, BrasovMap.LakeNoua.y) < 0.01f, "grass in the lake");
+            // But plenty of it in the meadows.
+            int grassy = 0, n = 0;
+            for (float y = BrasovMap.MinY + 50; y < BrasovMap.MaxY; y += 97)
+                for (float x = BrasovMap.MinX + 50; x < BrasovMap.MaxX; x += 97, n++)
+                    if (splat.GrassAt(x, y) > 0.3f) grassy++;
+            Assert.True(grassy > n / 8, $"only {grassy} of {n} samples grassy");
+            // Detail layers: snow hides it, and counts stay in range.
+            var cells = new int[128, 128];
+            splat.FillGrassTile(1, 1, 4, 128, 0f, 99999f, 6f, cells);
+            int total = 0;
+            foreach (int v in cells) { Assert.InRange(v, 0, 7); total += v; }
+            Assert.True(total > 0);
+            splat.FillGrassTile(1, 1, 4, 128, 1f, 99999f, 6f, cells);
+            int snowy = 0;
+            foreach (int v in cells) snowy += v;
+            Assert.True(snowy < total / 4, "grass should hide under deep snow");
+        }
+
+        [Fact]
         public void MapRendersOpaque()
         {
             var rgba = MapRenderer.Render(_c, SplatMap.Build(_c, 128), 128);

@@ -72,7 +72,14 @@ The game has a dark side that is **off by default**: street gangs, drug dealing,
    - creates `Assets/Brasov/Resources/BrasovRenderAssets.asset`, which keeps post-processing and fallback shaders in player builds.
 4. Press **Play**. The city builds behind the loading screen, and then the main menu opens over a flyover of Brașov at today's date.
 
-The game sets itself up from code once any scene loads, so the scene stays empty.
+The game sets itself up from code once any scene loads, so the scene stays empty in the editor: look at the Game view while playing.
+
+### If something looks wrong
+
+- **No ground, or the world looks broken**: press **F3** while playing. The last line is the render report: pipeline, colour space, shaders, post-processing, the ground check and the quality preset. The same line is in the Console, starting with `[Brasov] Render:`.
+- **The ground check**: at start-up the game renders a tiny test image of the terrain. If the terrain does not show up, it tries another terrain shader and finally uses simple ground meshes, and tells you.
+- **Washed-out colours**: the project must use linear colour. Run **Brasov ▸ Setup Project**.
+- **Low detail**: raise the quality preset in *Settings ▸ Graphics*. Grass is drawn from Medium up.
 
 ### Controls
 

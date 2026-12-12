@@ -224,13 +224,16 @@ namespace Brasov.EditorTools
             }
 
             var keep = so.FindProperty("keepAlive");
-            if (keep != null && keep.arraySize == 0)
+            if (keep != null)
             {
+                // Rebuilt whenever a newer version of the game wants more of them.
                 var mats = KeepAliveMaterials();
-                keep.arraySize = mats.Count;
-                for (int i = 0; i < mats.Count; i++) keep.GetArrayElementAtIndex(i).objectReferenceValue = mats[i];
-                if (mats.Count > 0)
+                bool same = keep.arraySize == mats.Count;
+                for (int i = 0; same && i < mats.Count; i++) same = keep.GetArrayElementAtIndex(i).objectReferenceValue == mats[i];
+                if (!same)
                 {
+                    keep.arraySize = mats.Count;
+                    for (int i = 0; i < mats.Count; i++) keep.GetArrayElementAtIndex(i).objectReferenceValue = mats[i];
                     changed = true;
                     done.Add(mats.Count + " shader keep-alive materials");
                 }
@@ -254,6 +257,7 @@ namespace Brasov.EditorTools
             Add(list, "Standard_Glass", "Standard", "_ALPHAPREMULTIPLY_ON");
             Add(list, "Terrain_Standard", "Nature/Terrain/Standard", "_NORMALMAP");
             Add(list, "Terrain_Plain", "Nature/Terrain/Standard");
+            Add(list, "Terrain_Diffuse", "Nature/Terrain/Diffuse");
             Add(list, "Sky_Procedural", "Skybox/Procedural");
             Add(list, "Particles_Alpha", "Legacy Shaders/Particles/Alpha Blended");
             return list;
@@ -279,7 +283,7 @@ namespace Brasov.EditorTools
             list.Add(m);
         }
 
-        /// <summary>The terrain is created at runtime, so its hidden helper shaders are referenced by nothing in a build.</summary>
+        /// <summary>The terrain and its grass are created at runtime, so their hidden helper shaders are referenced by nothing in a build.</summary>
         static void AlwaysIncludedShaders(List<string> done)
         {
             var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
@@ -292,6 +296,9 @@ namespace Brasov.EditorTools
                 "Hidden/TerrainEngine/Splatmap/Standard-AddPass",
                 "Hidden/TerrainEngine/Splatmap/Standard-Base",
                 "Hidden/TerrainEngine/Splatmap/Standard-BaseGen",
+                "Hidden/TerrainEngine/Details/BillboardWavingDoublePass",
+                "Hidden/TerrainEngine/Details/WavingDoublePass",
+                "Hidden/TerrainEngine/Details/Vertexlit",
             };
             bool changed = false;
             foreach (var name in wanted)
@@ -309,7 +316,7 @@ namespace Brasov.EditorTools
             if (changed)
             {
                 so.ApplyModifiedPropertiesWithoutUndo();
-                done.Add("terrain shaders always included");
+                done.Add("terrain and grass shaders always included");
             }
         }
 

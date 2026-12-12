@@ -153,7 +153,28 @@ namespace Brasov.Game
 
             Rig.GroundAt = p => World.GroundHeight(p.x, p.z);
             SetStatus(1f, new LocText("Ready", "Gata"));
+            Debug.Log("[Brasov] Render: " + RenderReport);
             EnterMenu();
+            if (QualitySettings.activeColorSpace != ColorSpace.Linear)
+                Ui.Toast(new LocText("Colours are off: the project is in Gamma colour space. Run Brasov ▸ Setup Project in the editor.",
+                                     "Culorile nu sunt corecte: proiectul e în spațiul de culoare Gamma. Rulează Brasov ▸ Setup Project în editor."));
+            if (World.Terrain.UsingFallbackGround)
+                Ui.Toast(new LocText("The terrain could not be drawn on this computer; simple ground is used instead.",
+                                     "Terenul nu a putut fi desenat pe acest calculator; se folosește un sol simplu."));
+        }
+
+        /// <summary>One line about how the game renders on this machine (log, F3 overlay).</summary>
+        public string RenderReport
+        {
+            get
+            {
+                string pipeline = Materials == null ? "?" : Materials.pipeline.ToString();
+                string shaders = Materials == null ? "?" : Materials.CustomShaders ? "Brasov/Lit" : "fallback Lit";
+                string post = Rig != null && Rig.Post.Available ? "post on" : "post off";
+                string ground = World != null ? World.Terrain.Status : "?";
+                string quality = Settings != null ? Settings.preset.ToString() : "?";
+                return $"{pipeline} · {QualitySettings.activeColorSpace} · {SystemInfo.graphicsDeviceType} · {shaders} · {post} · ground {ground} · {quality}";
+            }
         }
 
         /// <summary>Today's date (real calendar) shortly before sunset, when Brașov looks its best.</summary>

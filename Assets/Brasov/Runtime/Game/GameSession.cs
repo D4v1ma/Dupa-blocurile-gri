@@ -196,12 +196,37 @@ namespace Brasov.Game
                 Crime?.Tick(dt, minutes);
                 TickNeeds(minutes);
                 TickVehicles(dt);
+                RescueFromBelowGround(dt);
                 if (controls) HandleKeys(input);
             }
             TickSeasons(dt);
             UpdateAmbience(dt);
             _fade = Mathf.MoveTowards(_fade, _fadeTarget, dt * 1.6f);
             _hurtFlash = Mathf.MoveTowards(_hurtFlash, 0f, dt);
+        }
+
+        float _rescueCooldown;
+
+        /// <summary>
+        /// Safety net: whatever went wrong (a gap between colliders, a car pushed through a slope), nobody keeps falling
+        /// under the city. Puts the player, or the car they drive, back on the surface.
+        /// </summary>
+        void RescueFromBelowGround(float dt)
+        {
+            _rescueCooldown -= dt;
+            if (_rescueCooldown > 0f || Player == null) return;
+            var p = Player.Position;
+            float ground = World.GroundHeight(p.x, p.z);
+            if (p.y > ground - 6f) return;
+            _rescueCooldown = 2f;
+            var safe = World.Snap(new V2(p.x, p.z), 0.4f);
+            if (Player.InVehicle)
+            {
+                var v = Player.Vehicle;
+                v.Place(safe + Vector3.up * 0.6f, Quaternion.Euler(0f, v.transform.eulerAngles.y, 0f));
+            }
+            else Player.Teleport(safe, Player.YawDegrees);
+            Debug.LogWarning($"[Brasov] The player was {ground - p.y:0} m under the ground at ({p.x:0}, {p.z:0}); moved back up.");
         }
 
         public virtual void FixedTick(float dt)

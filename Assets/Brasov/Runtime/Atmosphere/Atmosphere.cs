@@ -297,7 +297,7 @@ namespace Brasov.Game
             RenderSettings.ambientIntensity = 1f;
             RenderSettings.fogColor = fogCol * Mathf.Lerp(0.35f, 0.92f, Daylight) + cityGlow;
             float morningMist = Mathf.Clamp01(1f - Mathf.Abs(time.Hour - 7f) / 2.5f) * (w.cloudCover < 0.5f ? 0.25f : 0.1f);
-            RenderSettings.fogDensity = 0.00016f + w.fog * 0.0075f + w.rain * 0.0011f + w.snow * 0.0026f + morningMist * 0.0006f + overcast * 0.0002f;
+            RenderSettings.fogDensity = 0.00014f + w.fog * 0.0075f + w.rain * 0.0007f + w.snow * 0.0016f + morningMist * 0.0005f + overcast * 0.00015f;
 
             // Wet and snowy surfaces change slowly.
             float wetTarget = Mathf.Max(w.wetness, w.rain);

@@ -32,6 +32,13 @@ namespace Brasov.Game
         public Texture2D SignAtlasTexture => _signAtlas;
         public Material SkyMaterial { get; private set; }
         public Material ParticleMaterial { get; private set; }
+        /// <summary>
+        /// Material for the Unity terrain tiles. Always set explicitly: a terrain created from script has no material,
+        /// and depending on the Unity version and build such a terrain can render invisible.
+        /// </summary>
+        public Material TerrainMaterial { get; private set; }
+        public string TerrainShaderName => TerrainMaterial != null ? TerrainMaterial.shader.name : "none";
+        int _terrainShaderIndex = -1;
 
         readonly TexSet[] _tex = new TexSet[(int)TexId.Count];
         readonly Dictionary<int, Material> _mats = new Dictionary<int, Material>();
@@ -93,6 +100,8 @@ namespace Brasov.Game
         }
 
         bool UseBrasovShaders => pipeline == Pipeline.BuiltIn && _lit != null && _litCutout != null;
+        /// <summary>True when the game's own weather-aware Brasov/Lit shaders run (false: plain Standard or pipeline Lit).</summary>
+        public bool CustomShaders => UseBrasovShaders;
 
         /// <summary>Generates and uploads every texture. <paramref name="progress"/> gets 0..1.</summary>
         public IEnumerator Load(int size, int seed, Action<float> progress)
@@ -134,6 +143,7 @@ namespace Brasov.Game
                 if (sw.ElapsedMilliseconds > 25) { progress?.Invoke(0.7f + 0.3f * (i + 1) / count); yield return null; sw.Restart(); }
             }
             CreateSpecialMaterials();
+            NextTerrainMaterial();
             Ready = true;
             progress?.Invoke(1f);
         }
@@ -212,6 +222,32 @@ namespace Brasov.Game
             if (particle == null) particle = Shader.Find("Legacy Shaders/Particles/Alpha Blended");
             if (particle == null) particle = Shader.Find("Sprites/Default");
             if (particle != null) ParticleMaterial = new Material(particle) { name = "BrasovParticle" };
+        }
+
+        /// <summary>Terrain shaders to try, best first, for the active pipeline.</summary>
+        string[] TerrainShaderNames =>
+            pipeline == Pipeline.Universal ? new[] { "Universal Render Pipeline/Terrain/Lit" } :
+            pipeline == Pipeline.HighDefinition ? new[] { "HDRP/TerrainLit" } :
+            new[] { "Nature/Terrain/Standard", "Nature/Terrain/Diffuse" };
+
+        /// <summary>
+        /// Switches <see cref="TerrainMaterial"/> to the next usable terrain shader (the start-up ground check calls
+        /// this when the terrain does not show up). Returns false when there is none left.
+        /// </summary>
+        public bool NextTerrainMaterial()
+        {
+            var names = TerrainShaderNames;
+            while (++_terrainShaderIndex < names.Length)
+            {
+                var shader = Shader.Find(names[_terrainShaderIndex]);
+                if (shader == null || !shader.isSupported) continue;
+                if (TerrainMaterial != null) UnityEngine.Object.Destroy(TerrainMaterial);
+                TerrainMaterial = new Material(shader) { name = "BrasovTerrain" };
+                // The standard terrain shaders take smoothness from the layers; no extra gloss on dry ground.
+                if (TerrainMaterial.HasProperty("_Glossiness")) TerrainMaterial.SetFloat("_Glossiness", 0f);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>The shop-sign atlas built by the world builder (RGBA, sRGB, rows bottom-up).</summary>
@@ -558,6 +594,7 @@ namespace Brasov.Game
             if (_flatNormal != null) UnityEngine.Object.Destroy(_flatNormal);
             if (SkyMaterial != null) UnityEngine.Object.Destroy(SkyMaterial);
             if (ParticleMaterial != null) UnityEngine.Object.Destroy(ParticleMaterial);
+            if (TerrainMaterial != null) UnityEngine.Object.Destroy(TerrainMaterial);
             Ready = false;
         }
     }

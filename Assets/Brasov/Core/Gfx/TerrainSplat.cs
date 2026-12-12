@@ -30,6 +30,8 @@ namespace Brasov.Gfx
         public readonly float texel;
         readonly byte[] _w;
         readonly byte[] _snowMask;
+        /// <summary>Where grass grows (0..255): meadows and verges, never on roads, paving, water or under buildings.</summary>
+        readonly byte[] _grass;
         readonly HeightField _hf;
 
         SplatMap(int res, HeightField hf)
@@ -39,6 +41,7 @@ namespace Brasov.Gfx
             _hf = hf;
             _w = new byte[res * res * Layers];
             _snowMask = new byte[res * res];
+            _grass = new byte[res * res];
         }
 
         public static TexId LayerTexture(GroundLayer l)
@@ -135,12 +138,85 @@ namespace Brasov.Gfx
                     int o = (j * res + i) * Layers;
                     for (int k = 0; k < Layers; k++) sm._w[o + k] = (byte)Math.Round(Mathx.Clamp01(w[k]) * 255f);
 
+                    // Grass blades: on grassy ground, off roads and their verges, thin under trees, none on steep slopes.
+                    float grass = w[(int)GroundLayer.Grass] + w[(int)GroundLayer.Urban] * 0.25f;
+                    grass *= Mathx.SmoothStep(0.8f, 2.4f, rd);
+                    grass *= 1f - Mathx.SmoothStep(0.45f, 0.8f, slope);
+                    grass *= 1f - forest * 0.55f;
+                    grass *= 0.75f + 0.25f * Mathx.Clamp01(n2 + 0.5f);
+                    if (dl < 1.05f) grass = 0f;
+                    sm._grass[j * res + i] = (byte)Math.Round(Mathx.Clamp01(grass) * 255f);
+
                     // Snow settles on flat ground, less under dense trees, none on steep rock.
                     float snow = (1f - Mathx.SmoothStep(0.7f, 1.2f, slope)) * (1f - 0.45f * forest);
                     sm._snowMask[j * res + i] = (byte)Math.Round(Mathx.Clamp01(snow) * 255f);
                 }
             });
+            sm.ClearGrass(city);
             return sm;
+        }
+
+        /// <summary>No grass on paved squares, water and building footprints.</summary>
+        void ClearGrass(CityLayout city)
+        {
+            foreach (var g in city.grounds)
+            {
+                if (g.material == GroundMaterial.Grass || g.polygon == null || g.polygon.Count < 3) continue;
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                foreach (var v in g.polygon) { x0 = Math.Min(x0, v.x); y0 = Math.Min(y0, v.y); x1 = Math.Max(x1, v.x); y1 = Math.Max(y1, v.y); }
+                ForTexels(x0 - 1f, y0 - 1f, x1 + 1f, y1 + 1f, (i, j, p) => { if (Mathx.PointInPolygon(p, g.polygon)) _grass[j * res + i] = 0; });
+            }
+            foreach (var b in city.buildings)
+            {
+                var box = b.box.Expanded(0.6f);
+                float r = box.BoundingRadius;
+                ForTexels(box.center.x - r, box.center.y - r, box.center.x + r, box.center.y + r, (i, j, p) => { if (box.Contains(p)) _grass[j * res + i] = 0; });
+            }
+        }
+
+        void ForTexels(float x0, float y0, float x1, float y1, Action<int, int, V2> visit)
+        {
+            int i0 = Math.Max(0, (int)((x0 - BrasovMap.MinX) / texel)), i1 = Math.Min(res - 1, (int)((x1 - BrasovMap.MinX) / texel));
+            int j0 = Math.Max(0, (int)((y0 - BrasovMap.MinY) / texel)), j1 = Math.Min(res - 1, (int)((y1 - BrasovMap.MinY) / texel));
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
+                    visit(i, j, new V2(X(i), Y(j)));
+        }
+
+        /// <summary>Grass density (0..1) at a world point, before snow.</summary>
+        public float GrassAt(float x, float y)
+        {
+            int i = Mathx.Clamp((int)((x - BrasovMap.MinX) / texel), 0, res - 1);
+            int j = Mathx.Clamp((int)((y - BrasovMap.MinY) / texel), 0, res - 1);
+            return _grass[j * res + i] / 255f;
+        }
+
+        /// <summary>
+        /// Fills the grass detail layer of one terrain tile: instances per detail cell, [row (north), column (east)],
+        /// size <paramref name="detailRes"/>, matching Unity's TerrainData.SetDetailLayer. Snow hides the grass.
+        /// </summary>
+        public void FillGrassTile(int tx, int ty, int tilesPerSide, int detailRes, float snowAmount, float snowLineY, float maxPerCell, int[,] dst)
+        {
+            float tileMeters = BrasovMap.Size / tilesPerSide;
+            float cell = tileMeters / detailRes;
+            for (int r = 0; r < detailRes; r++)
+            {
+                float y = BrasovMap.MinY + ty * tileMeters + (r + 0.5f) * cell;
+                int j = Mathx.Clamp((int)((y - BrasovMap.MinY) / texel), 0, res - 1);
+                for (int c = 0; c < detailRes; c++)
+                {
+                    float x = BrasovMap.MinX + tx * tileMeters + (c + 0.5f) * cell;
+                    int i = Mathx.Clamp((int)((x - BrasovMap.MinX) / texel), 0, res - 1);
+                    float d = _grass[j * res + i] / 255f;
+                    if (d > 0f && (snowAmount > 0f || snowLineY < 5000f))
+                        d *= 1f - Mathx.SmoothStep(0.2f, 0.5f, Snow(i, j, _hf.Sample(x, y), snowAmount, snowLineY));
+                    // Dither so thin grass thins out evenly instead of in bands.
+                    uint hsh = (uint)(c * 73856093) ^ (uint)(r * 19349663) ^ (uint)(tx * 83492791 + ty * 2654435761u);
+                    hsh ^= hsh >> 13; hsh *= 0x5bd1e995; hsh ^= hsh >> 15;
+                    float jitter = (hsh & 0xffff) / 65535f;
+                    dst[r, c] = d <= 0.02f ? 0 : (int)(d * maxPerCell + jitter);
+                }
+            }
         }
 
         static void Over(float[] w, GroundLayer layer, float c)

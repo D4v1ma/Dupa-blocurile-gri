@@ -300,9 +300,10 @@ namespace Brasov.Game
                 $"traffic {s.Traffic.Count}  people {s.People.Count}  vehicles {s.Vehicles.Count}",
                 $"markers {s.Markers.All.Count}  route {s.Markers.Route.Count}",
                 $"new buildings {s.Save.construction.Count}  login {s.Save.loginNumber}",
+                GameRoot.I.RenderReport,
             };
             if (s.Player.InVehicle) lines.Add($"car {s.Player.Vehicle.SpeedKmh:0} km/h rpm {s.Player.Vehicle.Rpm:0} grip {s.Player.Vehicle.Grip:0.00}");
-            var r = new Rect(Ui.W * 0.5f - 300, 130, 600, lines.Count * 22 + 16);
+            var r = new Rect(Ui.W * 0.5f - 380, 130, 760, lines.Count * 22 + 16);
             Ui.Rect(r, new Color(0f, 0f, 0f, 0.6f));
             for (int i = 0; i < lines.Count; i++) Ui.Label(new Rect(r.x + 10, r.y + 8 + i * 22, r.width - 20, 22), lines[i], 15, TextAnchor.UpperLeft, Color.white, false, false);
         }
