@@ -369,7 +369,7 @@ namespace Brasov.World
                 new PoiDef("aero_hangar", new LocText("Aero Ghimbav Hangar", "Hangarul Aero Ghimbav"), PoiType.Factory, P(-2420, 2210), 22, "aero_hangar"),
                 new PoiDef("carpathian_code", new LocText("Carpathian Code (IT)", "Carpathian Code SRL"), PoiType.Office, P(-420, 1520), 0),
                 new PoiDef("barsa_support", new LocText("Bârsa Support Call Centre", "Call Center Bârsa Support"), PoiType.CallCenter, P(950, 1450), 0),
-                new PoiDef("newsroom", new LocText("Brașov Azi Newsroom", "Redacția Brașov Azi"), PoiType.Newsroom, P(700, 1050), 0),
+                new PoiDef("newsroom", new LocText("Ecoul Bârsei Newsroom", "Redacția Ecoul Bârsei"), PoiType.Newsroom, P(700, 1050), 0),
                 new PoiDef("tours_kronstadt", new LocText("Kronstadt Tours", "Tururi Kronstadt"), PoiType.TourOffice, OT(70, -40), 330),
                 new PoiDef("cablecar_base", new LocText("Tâmpa Cable Car", "Telecabina Tâmpa"), PoiType.CableCarBase, OT(150, -262), 150, "cablecar_base"),
                 new PoiDef("cablecar_top", new LocText("Tâmpa Summit Station", "Stația de pe Tâmpa"), PoiType.CableCarTop, P(470, -390), 150, "cablecar_top"),

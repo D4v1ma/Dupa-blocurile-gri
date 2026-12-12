@@ -353,7 +353,7 @@ namespace Brasov.Jobs
             j.ranks = Ranks(("Agent", "Agent", 0, 1f), ("Senior agent", "Agent senior", 200, 1.2f), ("Team leader", "Team leader", 600, 1.55f));
             l.Add(j);
 
-            j = J("journalist", "Journalist", "Jurnalist", "Brașov Azi", "Brașov Azi", JobCategory.Creative, JobTemplate.Route, "newsroom", 58, 9, 19);
+            j = J("journalist", "Journalist", "Jurnalist", "Ecoul Bârsei (newspaper)", "Ziarul Ecoul Bârsei", JobCategory.Creative, JobTemplate.Route, "newsroom", 58, 9, 19);
             j.route = RouteStyle.PickupDropoff; j.minigame = Minigame.Typing; j.vehicle = VehicleNeed.AnyVehicle; j.tasksPerShift = 3;
             j.description = new LocText("Chase stories around the city and write the headline yourself. Your articles appear in the News app.", "Urmărești subiecte prin oraș și scrii chiar tu titlul. Articolele tale apar în aplicația de Știri.");
             j.ranks = Ranks(("Intern", "Stagiar", 0, 0.8f), ("Reporter", "Reporter", 150, 1f), ("Editor", "Editor", 500, 1.4f), ("Editor-in-chief", "Redactor-șef", 1300, 1.9f));

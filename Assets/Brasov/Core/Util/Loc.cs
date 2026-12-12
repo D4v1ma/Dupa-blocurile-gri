@@ -37,6 +37,26 @@ namespace Brasov
         public LocText Format(string key, string value) => Format((key, new LocText(value, value)));
 
         public static implicit operator LocText(string same) => new LocText(same, same);
+
+        /// <summary>JSON form: [en, ro], or just "en" when both are the same.</summary>
+        public object ToJsonValue() => en == ro || string.IsNullOrEmpty(ro) ? (object)(en ?? "") : new System.Collections.Generic.List<object> { en ?? "", ro };
+
+        public static LocText FromJsonValue(object o)
+        {
+            if (o is string s) return new LocText(s, s);
+            if (o is System.Collections.Generic.List<object> l && l.Count > 0)
+                return new LocText(l[0]?.ToString() ?? "", l.Count > 1 ? l[1]?.ToString() : null);
+            return new LocText("", "");
+        }
+
+        /// <summary>Joins texts language by language.</summary>
+        public static LocText Concat(params LocText[] parts)
+        {
+            var e = new System.Text.StringBuilder();
+            var r = new System.Text.StringBuilder();
+            foreach (var p in parts) { e.Append(p.en ?? ""); r.Append(p.ro ?? p.en ?? ""); }
+            return new LocText(e.ToString(), r.ToString());
+        }
     }
 
     public static class Loc
