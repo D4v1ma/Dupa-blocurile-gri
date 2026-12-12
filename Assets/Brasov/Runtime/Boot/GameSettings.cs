@@ -25,6 +25,7 @@ namespace Brasov.Game
         public bool clock24h = true;
         public bool subtitles = true;
         public bool tutorialHints = true;
+        public bool autosave = true;
 
         // Graphics
         public QualityPreset preset = QualityPreset.High;
@@ -182,7 +183,7 @@ namespace Brasov.Game
             foreach (var f in favoriteServers) fav.Add(f);
             return new Dictionary<string, object>
             {
-                { "version", Version }, { "language", (int)language }, { "dark", darkContent }, { "clock24", clock24h }, { "subtitles", subtitles }, { "hints", tutorialHints },
+                { "version", Version }, { "language", (int)language }, { "dark", darkContent }, { "clock24", clock24h }, { "subtitles", subtitles }, { "hints", tutorialHints }, { "autosave", autosave },
                 { "preset", (int)preset }, { "width", width }, { "height", height }, { "fullscreen", (int)fullScreenMode }, { "vsync", vSync }, { "fps", fpsLimit },
                 { "shadows", shadows }, { "view", viewDistance }, { "detail", detail }, { "textures", textureQuality }, { "aa", (int)antiAliasing },
                 { "ao", ambientOcclusion }, { "ssr", reflections }, { "bloom", bloom }, { "motionBlur", motionBlur }, { "exposure", autoExposure }, { "grain", filmGrain },
@@ -204,6 +205,7 @@ namespace Brasov.Game
             s.clock24h = j.Bool("clock24", true);
             s.subtitles = j.Bool("subtitles", true);
             s.tutorialHints = j.Bool("hints", true);
+            s.autosave = j.Bool("autosave", true);
             s.preset = (QualityPreset)Mathx.Clamp(j.Int("preset", 2), 0, 4);
             s.width = j.Int("width", Screen.currentResolution.width);
             s.height = j.Int("height", Screen.currentResolution.height);

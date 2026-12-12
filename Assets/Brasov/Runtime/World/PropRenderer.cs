@@ -434,6 +434,60 @@ namespace Brasov.Game
             return found;
         }
 
+        /// <summary>
+        /// Removes the nearest parked car from the instanced props so a real, drivable car can take its place.
+        /// Returns its position, heading (radians), body variant and paint colour.
+        /// </summary>
+        public bool TakeParkedCar(Vector3 from, float radius, out Vector3 pos, out float yaw, out int body, out Color paint)
+        {
+            body = 0;
+            paint = Color.white;
+            if (!FindNearest(PropType.ParkedCar, from, radius, out pos, out yaw)) return false;
+            long key = KeyAt(pos);
+            if (!_cells.TryGetValue(key, out var cell)) return false;
+            var at = pos;
+            int ci = cell.colliders.FindIndex(p => p.type == PropType.ParkedCar && Mathf.Abs(p.pos.x - at.x) < 0.05f && Mathf.Abs(p.pos.y - at.z) < 0.05f);
+            if (ci >= 0) cell.colliders.RemoveAt(ci);
+            for (int k = 0; k < cell.kinds.Count; k++)
+            {
+                var kind = _kinds[cell.kinds[k]];
+                if (kind.type != PropType.ParkedCar) continue;
+                var mats = cell.matrices[k];
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    Vector3 p = mats[i].GetColumn(3);
+                    if (new Vector2(p.x - pos.x, p.z - pos.z).sqrMagnitude > 0.04f) continue;
+                    var t = cell.tints[k][i] / 1.2f;
+                    paint = new Color(t.x, t.y, t.z, 1f).gamma;
+                    body = kind.variant % VehicleMesher.BodyCount;
+                    cell.matrices[k] = RemoveAt(mats, i);
+                    cell.tints[k] = RemoveAt(cell.tints[k], i);
+                    InstanceCount--;
+                    k = cell.kinds.Count;
+                    break;
+                }
+            }
+            if (_activeColliders.TryGetValue(key, out var list))
+            {
+                foreach (var go in list)
+                {
+                    go.SetActive(false);
+                    (go.GetComponent<CapsuleCollider>() != null ? _capsulePool : _boxPool).Push(go);
+                }
+                _activeColliders.Remove(key);
+                _colliderCenter = long.MinValue;
+            }
+            return true;
+        }
+
+        static T[] RemoveAt<T>(T[] a, int index)
+        {
+            var r = new T[a.Length - 1];
+            if (index > 0) Array.Copy(a, 0, r, 0, index);
+            if (index < a.Length - 1) Array.Copy(a, index + 1, r, index, a.Length - index - 1);
+            return r;
+        }
+
         public void Destroy()
         {
             foreach (var k in _kinds)

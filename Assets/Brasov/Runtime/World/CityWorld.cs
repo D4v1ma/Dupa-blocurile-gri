@@ -337,6 +337,29 @@ namespace Brasov.Game
 
         public BuildingSpec ConstructionBuilding(int plotId) => _construction.TryGetValue(plotId, out var b) ? b : null;
 
+        /// <summary>All construction buildings currently in the world (for job tasks and the map).</summary>
+        public List<BuildingSpec> ConstructionBuildings() => new List<BuildingSpec>(_construction.Values);
+
+        /// <summary>Removes every construction record: back to the base city (when a session ends).</summary>
+        public void ClearConstruction()
+        {
+            if (City == null) return;
+            foreach (var spec in _construction.Values)
+            {
+                int key = ChunkGrid.KeyAt(spec.box.center);
+                if (_chunks.TryGetValue(key, out var ch)) ch.buildings.Remove(spec);
+                MarkDirty(key);
+            }
+            foreach (int id in _hidden)
+            {
+                var b = City.Building(id);
+                if (b != null) MarkDirty(ChunkGrid.KeyAt(b.box.center));
+            }
+            _construction.Clear();
+            _records.Clear();
+            _hidden.Clear();
+        }
+
         void MarkDirty(int key)
         {
             if (key >= 0 && !_dirty.Contains(key)) _dirty.Add(key);
@@ -538,7 +561,7 @@ namespace Brasov.Game
         /// <summary>Highest walkable surface below a point (roads, sidewalks, plazas or terrain).</summary>
         public float SurfaceHeight(float x, float z, float fromY = 2000f)
         {
-            if (Physics.Raycast(new Vector3(x, fromY, z), Vector3.down, out var hit, 4000f, ~0, QueryTriggerInteraction.Ignore)) return hit.point.y;
+            if (Physics.Raycast(new Vector3(x, fromY, z), Vector3.down, out var hit, 4000f, Layers.Ground, QueryTriggerInteraction.Ignore)) return hit.point.y;
             return GroundHeight(x, z);
         }
 
