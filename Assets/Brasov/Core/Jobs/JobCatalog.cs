@@ -216,7 +216,7 @@ namespace Brasov.Jobs
             j.ranks = Ranks(("Postman", "Factor poștal", 0, 1f), ("Senior postman", "Factor poștal principal", 200, 1.2f), ("Office head", "Șef de oficiu", 600, 1.5f));
             l.Add(j);
 
-            j = J("taxi", "Taxi driver", "Taximetrist", "Taxi Corona", "Taxi Corona", JobCategory.Transport, JobTemplate.Route, "taxi_corona", 4, 0, 0);
+            j = J("taxi", "Taxi driver", "Taximetrist", "Taxi Cerbul Galben", "Taxi Cerbul Galben", JobCategory.Transport, JobTemplate.Route, "taxi_corona", 4, 0, 0);
             j.payPerKm = 3.5f;
             j.route = RouteStyle.Passengers; j.vehicle = VehicleNeed.Taxi; j.requires = new[] { Qualifications.LicenseB }; j.tips = true; j.tasksPerShift = 5;
             j.description = new LocText("3.5 lei per kilometre. Passengers from the station, the airport and Poiana.", "3,5 lei pe kilometru. Clienți de la gară, de la aeroport și din Poiana.");
@@ -371,7 +371,7 @@ namespace Brasov.Jobs
             j.ranks = Ranks(("Receptionist", "Recepționer", 0, 1f), ("Front office supervisor", "Șef de recepție", 250, 1.3f), ("Hotel manager", "Manager de hotel", 900, 1.9f));
             l.Add(j);
 
-            j = J("security", "Security guard", "Agent de pază", "Corona Security", "Paza Corona", JobCategory.Public, JobTemplate.Shift, "paza_corona", 38, 20, 6);
+            j = J("security", "Security guard", "Agent de pază", "Străjerii Bârsei Security", "Paza Străjerii Bârsei", JobCategory.Public, JobTemplate.Shift, "paza_corona", 38, 20, 6);
             j.minigame = Minigame.Timing;
             j.description = new LocText("Night patrol around Coresi Mall. Mostly quiet. Mostly.", "Patrulare de noapte în jurul Mall-ului Coresi. De obicei liniște. De obicei.");
             j.ranks = Ranks(("Guard", "Agent", 0, 1f), ("Shift leader", "Șef de tură", 200, 1.25f), ("Security manager", "Manager de securitate", 700, 1.6f));

@@ -326,6 +326,10 @@ namespace Brasov.Sim
             new ItemDef("lanterna", new LocText("Flashlight", "Lanternă"), ItemCategory.Tool, 35),
             new ItemDef("geaca", new LocText("Winter jacket", "Geacă de iarnă"), ItemCategory.Clothing, 350),
             new ItemDef("ochelari_soare", new LocText("Sunglasses", "Ochelari de soare"), ItemCategory.Clothing, 60, mood: 2),
+            // Story items
+            new ItemDef("cheie_casa", new LocText("Flat keys (Block 12, ap. 14)", "Cheile apartamentului (Blocul 12, ap. 14)"), ItemCategory.Document, 0),
+            new ItemDef("acte_arhiva", new LocText("Copies from the City Hall archive", "Copii din arhiva Primăriei"), ItemCategory.Document, 0),
+            new ItemDef("dosar_rosu", new LocText("The red folder", "Dosarul roșu"), ItemCategory.Document, 0),
             // Optional dark side (only obtainable with dark content enabled)
             new ItemDef("sperla", new LocText("Lock pick", "Șperaclu"), ItemCategory.Tool, 120) { legal = false },
             new ItemDef("marfa_iarba", new LocText("Weed", "Iarbă"), ItemCategory.Contraband, 60) { legal = false },

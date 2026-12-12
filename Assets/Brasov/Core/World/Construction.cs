@@ -74,7 +74,7 @@ namespace Brasov.World
     {
         static readonly string[] Projects =
         {
-            "Carpathian Dream Residence", "Tâmpa View Residence", "Kronstadt Park Towers", "Green Garden Brașov", "Corona Luxury Apartments",
+            "Carpathian Dream Residence", "Tâmpa View Residence", "Kronstadt Park Towers", "Green Garden Brașov", "Sânziana Luxury Apartments",
             "Coresi Smart Living", "Panorama Residence", "Forest Hills Brașov", "Silver Mountain Residence", "Belvedere Residence",
             "Bârsa Urban Homes", "Postăvarul Premium", "Royal Garden Kronstadt", "Sky Residence Brașov", "Mountain Breeze Apartments",
             "Golden Crown Residence", "Urban Nest Brașov", "Transilvania Heights", "Cetate Garden", "Luxury Garaje Residence",
@@ -82,7 +82,7 @@ namespace Brasov.World
 
         static readonly string[] Developers =
         {
-            "Corona Development SRL", "Bârsa Imobiliare SRL", "Carpathian Estates SA", "Dezvoltatorul Ardelean SRL", "Kronstadt Invest SRL", "Tâmpa Construct SRL",
+            "Betonul Bârsei SRL", "Bârsa Imobiliare SRL", "Carpathian Estates SA", "Dezvoltatorul Ardelean SRL", "Kronstadt Invest SRL", "Tâmpa Construct SRL",
         };
 
         static readonly string[] PavilionProjects =

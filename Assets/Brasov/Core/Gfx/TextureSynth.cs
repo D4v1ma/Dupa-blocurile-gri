@@ -9,6 +9,7 @@ namespace Brasov.Gfx
         Asphalt, Sidewalk, Cobble, Pavers, Grass, ForestFloor, Rock, Snow, Dirt, Gravel,
         Wood, Bark, Leaves, Needles, Metal, Fabric, Water, Tire, ModernPanel, BlackChurch,
         FacadeOld, FacadeBaroque, FacadePanel, FacadeModern, FacadeOffice, FacadeVilla, FacadeIndustrial, FacadeShop, FacadeHotel,
+        Sleepers,
         Count,
     }
 
@@ -68,6 +69,7 @@ namespace Brasov.Gfx
                 case TexId.Tire: return 1f;
                 case TexId.ModernPanel: return 4f;
                 case TexId.BlackChurch: return 4f;
+                case TexId.Sleepers: return 2.4f;
                 default: return 1f; // facades are mapped per bay/floor, not metres
             }
         }
@@ -225,6 +227,7 @@ namespace Brasov.Gfx
                 case TexId.Fabric: Fabric(cv, nz); break;
                 case TexId.Water: Water(cv, nz); break;
                 case TexId.Tire: Tire(cv, nz); break;
+                case TexId.Sleepers: Sleepers(cv, nz); break;
                 default:
                     if (IsFacade(id)) Facade(cv, nz, id, seed);
                     else Concrete(cv, nz);
@@ -630,6 +633,41 @@ namespace Brasov.Gfx
                 c = Mix(Hex("6F6A63"), Hex("A69F94"), tone) * (0.6f + stone * 0.5f);
                 sm = 0.15f;
                 me = 0;
+            });
+        }
+
+        /// <summary>
+        /// Concrete railway sleepers on ballast. U runs across the 2.6 m sleeper strip, V along the track (2.4 m per tile,
+        /// four sleepers at the standard 0.6 m spacing). Dark rail fastenings sit where the rails cross each sleeper.
+        /// </summary>
+        static void Sleepers(Canvas cv, Noise n)
+        {
+            cv.normalStrength = 3f;
+            Fill(cv, (float u, float v, int x, int y, out float h, out ColorF c, out float sm, out float me) =>
+            {
+                n.Worley(u * 40f, v * 40f, 40, out float f1, out float f2, out int id);
+                float stone = Mathx.SmoothStep(0.0f, 0.25f, f2 - f1);
+                float tone = (id & 1023) / 1023f;
+                // Oil and rust stains between the rails.
+                float stain = Mathx.SmoothStep(0.3f, 0.0f, Math.Abs(u - 0.5f)) * (0.6f + 0.4f * (T(n, u, v, 4, 3) * 0.5f + 0.5f));
+                ColorF ballast = Mix(Hex("625D56"), Hex("948C81"), tone) * (0.55f + stone * 0.45f) * (1f - stain * 0.35f);
+
+                float sv = v * 4f;
+                int k = (int)Math.Floor(sv);
+                float fv = sv - k;
+                float inV = Mathx.SmoothStep(0.285f, 0.305f, fv) * (1f - Mathx.SmoothStep(0.695f, 0.715f, fv));
+                float inU = Mathx.SmoothStep(0.03f, 0.045f, u) * (1f - Mathx.SmoothStep(0.955f, 0.97f, u));
+                float sl = inV * inU;
+                float g = T(n, u, v, 8, 4) * 0.5f + 0.5f;
+                ColorF concrete = Mix(Hex("8A867F"), Hex("B5B0A7"), g * 0.6f + Rng.Hash01(k, 11) * 0.4f) * (1f - stain * 0.2f);
+
+                float railU = Math.Abs(Math.Abs(u - 0.5f) - 0.276f);
+                float clip = sl * (1f - Mathx.SmoothStep(0.025f, 0.035f, railU)) * (1f - Mathx.SmoothStep(0.36f, 0.4f, Math.Abs(fv - 0.5f)));
+
+                h = Mathx.Lerp(stone * 0.45f, 0.85f + g * 0.06f, sl) + clip * 0.08f;
+                c = Mix(Mix(ballast, concrete, sl), Hex("2E2D2C"), clip);
+                sm = Mathx.Lerp(Mathx.Lerp(0.12f, 0.22f, sl), 0.4f, clip);
+                me = clip * 0.7f;
             });
         }
 

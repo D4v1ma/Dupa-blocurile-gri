@@ -109,7 +109,7 @@ namespace Brasov.Content
 
             new ContactDef { id = "s_112", name = "112", kind = ContactKind.Emergency, number = "112", knownAtStart = true, service = ServiceAction.Emergency,
                 role = new LocText("Emergency (ambulance, police, fire)", "Urgențe (ambulanță, poliție, pompieri)") },
-            new ContactDef { id = "s_taxi", name = "Taxi Corona", kind = ContactKind.Service, number = "0268 100 900", knownAtStart = true, service = ServiceAction.Taxi,
+            new ContactDef { id = "s_taxi", name = "Taxi Cerbul Galben", kind = ContactKind.Service, number = "0268 100 900", knownAtStart = true, service = ServiceAction.Taxi,
                 role = new LocText("Taxi dispatch", "Dispecerat taxi") },
             new ContactDef { id = "s_food", name = "FoameApp", kind = ContactKind.Service, number = "0268 100 901", knownAtStart = true, service = ServiceAction.FoodDelivery,
                 role = new LocText("Food delivery", "Livrare mâncare") },
@@ -283,7 +283,7 @@ namespace Brasov.Content
             switch (a)
             {
                 case ServiceAction.Taxi:
-                    b.Line("narrator", "Taxi Corona, good evening. Where are you?", "Taxi Corona, bună seara. Unde sunteți?")
+                    b.Line("narrator", "Taxi Cerbul Galben, good evening. Where are you?", "Taxi Cerbul Galben, bună seara. Unde sunteți?")
                      .Line("player", "I'll send you my location.", "Vă trimit locația.")
                      .Line("narrator", "A car is on its way. Four minutes. Fare 3.5 lei per km.", "O mașină e pe drum. Patru minute. Tariful e 3,5 lei pe km.").Do("taxi:call").End();
                     break;
