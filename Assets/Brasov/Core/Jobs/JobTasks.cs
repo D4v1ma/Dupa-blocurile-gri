@@ -123,7 +123,8 @@ namespace Brasov.Jobs
 
         public bool Employed => employer != null;
 
-        public bool CanWork(JobDef job) => job.IsGig || employer == job.id;
+        /// <summary>Employees work for their employer; gigs need a sign-up first (<see cref="Hire"/>, which checks the requirements).</summary>
+        public bool CanWork(JobDef job) => job != null && (job.IsGig ? records.ContainsKey(job.id) : employer == job.id);
 
         public bool Hire(JobDef job, ICollection<string> qualifications, bool cleanRecord, bool darkContent, out LocText reason)
         {

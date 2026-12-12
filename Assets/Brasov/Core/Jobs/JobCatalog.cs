@@ -74,8 +74,10 @@ namespace Brasov.Jobs
         /// <summary>Base pay per completed task, in lei (realistic for 2026 Brașov).</summary>
         public int payPerTask;
         public int tasksPerShift = 6;
-        /// <summary>Work window in hours. start == end means any time (gig work).</summary>
+        /// <summary>Work window in hours. start == end means any time (24-hour services and gig work).</summary>
         public int startHour, endHour;
+        /// <summary>Freelance / app work: no employer, you sign up and work whenever you like.</summary>
+        public bool gig;
         public bool weekendsOff;
         public string[] requires = new string[0];
         public bool needsCleanRecord;
@@ -87,18 +89,19 @@ namespace Brasov.Jobs
         /// <summary>Metered jobs (taxi) also earn this much per kilometre driven with a passenger.</summary>
         public float payPerKm;
 
-        public bool IsGig => startHour == endHour;
+        public bool IsGig => gig;
+        public bool AnyTime => startHour == endHour;
 
         public bool IsOpen(GameTime t)
         {
             if (months != null && Array.IndexOf(months, t.Month) < 0) return false;
             if (weekendsOff && t.IsWeekend) return false;
-            if (IsGig) return true;
+            if (AnyTime) return true;
             int h = t.HourInt;
             return startHour < endHour ? h >= startHour && h < endHour : h >= startHour || h < endHour;
         }
 
-        public string Hours => IsGig ? Loc.T("Any time", "Oricând") : $"{startHour:00}:00 - {endHour:00}:00";
+        public string Hours => AnyTime ? Loc.T("Any time", "Oricând") : $"{startHour:00}:00 - {endHour:00}:00";
     }
 
     /// <summary>Realistic jobs in Brașov. Employers are fictional.</summary>
@@ -205,7 +208,7 @@ namespace Brasov.Jobs
             l.Add(j);
 
             j = J("food_delivery", "Food delivery rider", "Livrator de mâncare", "FoameApp", "FoameApp", JobCategory.Delivery, JobTemplate.Route, "foame_hub", 24, 0, 0);
-            j.route = RouteStyle.PickupDropoff; j.vehicle = VehicleNeed.AnyVehicle; j.tips = true; j.tasksPerShift = 4;
+            j.route = RouteStyle.PickupDropoff; j.vehicle = VehicleNeed.AnyVehicle; j.tips = true; j.tasksPerShift = 4; j.gig = true;
             j.description = new LocText("Gig work: pick up shaorma and pizza, deliver it hot. Rain means bigger tips.", "Lucru la comandă: ridici shaorma și pizza și le duci calde. Ploaia înseamnă bacșișuri mai mari.");
             j.ranks = Ranks(("Rider", "Livrator", 0, 1f), ("Top rider", "Livrator de top", 200, 1.25f), ("Fleet captain", "Coordonator flotă", 600, 1.5f));
             l.Add(j);
@@ -409,13 +412,13 @@ namespace Brasov.Jobs
             l.Add(j);
 
             j = J("photographer", "Photographer", "Fotograf", "Freelance", "Liber profesionist", JobCategory.Creative, JobTemplate.Route, "tours_kronstadt", 44, 0, 0);
-            j.route = RouteStyle.Tour; j.minigame = Minigame.Timing; j.vehicle = VehicleNeed.OnFoot; j.tips = true; j.tasksPerShift = 4;
+            j.route = RouteStyle.Tour; j.minigame = Minigame.Timing; j.vehicle = VehicleNeed.OnFoot; j.tips = true; j.tasksPerShift = 4; j.gig = true;
             j.description = new LocText("Wedding shoots at the Black Church, tourist portraits under the Tâmpa letters.", "Ședințe foto de nuntă la Biserica Neagră, portrete de turiști sub literele de pe Tâmpa.");
             j.ranks = Ranks(("Photographer", "Fotograf", 0, 1f), ("Pro photographer", "Fotograf profesionist", 300, 1.5f));
             l.Add(j);
 
             j = J("streamer", "Content creator", "Creator de conținut", "Your own channel", "Canalul tău", JobCategory.Creative, JobTemplate.Station, null, 30, 0, 0);
-            j.minigame = Minigame.Quiz; j.minigame2 = Minigame.Rhythm;
+            j.minigame = Minigame.Quiz; j.minigame2 = Minigame.Rhythm; j.gig = true;
             j.description = new LocText("Stream from home: 'Living behind the grey blocks, day 47'. Income depends on your mood.", "Faci live de acasă: „Viața după blocurile gri, ziua 47”. Venitul depinde de cheful tău.");
             j.ranks = Ranks(("Small creator", "Creator mic", 0, 1f), ("Local influencer", "Influencer local", 300, 1.8f), ("Famous", "Celebru", 1200, 3.5f));
             l.Add(j);

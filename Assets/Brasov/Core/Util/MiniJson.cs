@@ -12,12 +12,33 @@ namespace Brasov
     /// </summary>
     public static class MiniJson
     {
+        /// <summary>
+        /// Parses JSON. Malformed input throws <see cref="FormatException"/>, so a corrupt save is noticed
+        /// (and kept aside) instead of being half-loaded and then overwritten.
+        /// </summary>
         public static object Parse(string json)
         {
             if (string.IsNullOrEmpty(json)) return null;
             var p = new Parser(json);
-            object v = p.ParseValue();
+            object v = p.ParseValue(0);
+            p.SkipWs();
+            if (!p.AtEnd) throw p.Error("unexpected text after the end");
             return v;
+        }
+
+        /// <summary>Like <see cref="Parse"/>, but returns false instead of throwing.</summary>
+        public static bool TryParse(string json, out object value)
+        {
+            try
+            {
+                value = Parse(json);
+                return true;
+            }
+            catch (FormatException)
+            {
+                value = null;
+                return false;
+            }
         }
 
         public static string Serialize(object value, bool pretty = false)
@@ -29,98 +50,119 @@ namespace Brasov
 
         sealed class Parser
         {
+            const int MaxDepth = 128;
             readonly string _s;
             int _i;
             public Parser(string s) { _s = s; }
 
-            void SkipWs()
+            public bool AtEnd => _i >= _s.Length;
+
+            public FormatException Error(string what) => new FormatException($"Bad JSON at character {_i}: {what}.");
+
+            public void SkipWs()
             {
                 while (_i < _s.Length && char.IsWhiteSpace(_s[_i])) _i++;
             }
 
-            public object ParseValue()
+            void Expect(char c)
             {
                 SkipWs();
-                if (_i >= _s.Length) return null;
+                if (_i >= _s.Length || _s[_i] != c) throw Error($"expected '{c}'");
+                _i++;
+            }
+
+            void Literal(string word)
+            {
+                if (string.CompareOrdinal(_s, _i, word, 0, word.Length) != 0) throw Error("unknown word");
+                _i += word.Length;
+            }
+
+            public object ParseValue(int depth)
+            {
+                if (depth > MaxDepth) throw Error("nested too deeply");
+                SkipWs();
+                if (_i >= _s.Length) throw Error("unexpected end");
                 char c = _s[_i];
                 switch (c)
                 {
-                    case '{': return ParseObject();
-                    case '[': return ParseArray();
+                    case '{': return ParseObject(depth);
+                    case '[': return ParseArray(depth);
                     case '"': return ParseString();
-                    case 't': _i += 4; return true;
-                    case 'f': _i += 5; return false;
-                    case 'n': _i += 4; return null;
-                    default: return ParseNumber();
+                    case 't': Literal("true"); return true;
+                    case 'f': Literal("false"); return false;
+                    case 'n': Literal("null"); return null;
+                    default:
+                        if (c == '-' || (c >= '0' && c <= '9')) return ParseNumber();
+                        throw Error($"unexpected '{c}'");
                 }
             }
 
-            Dictionary<string, object> ParseObject()
+            Dictionary<string, object> ParseObject(int depth)
             {
                 var d = new Dictionary<string, object>();
                 _i++; // {
+                SkipWs();
+                if (_i < _s.Length && _s[_i] == '}') { _i++; return d; }
                 while (true)
                 {
                     SkipWs();
-                    if (_i >= _s.Length) break;
-                    if (_s[_i] == '}') { _i++; break; }
-                    if (_s[_i] == ',') { _i++; continue; }
+                    if (_i >= _s.Length || _s[_i] != '"') throw Error("expected a key");
                     string key = ParseString();
+                    Expect(':');
+                    d[key] = ParseValue(depth + 1);
                     SkipWs();
-                    if (_i < _s.Length && _s[_i] == ':') _i++;
-                    d[key] = ParseValue();
+                    if (_i >= _s.Length) throw Error("unterminated object");
+                    char c = _s[_i++];
+                    if (c == '}') return d;
+                    if (c != ',') throw Error("expected ',' or '}'");
                 }
-                return d;
             }
 
-            List<object> ParseArray()
+            List<object> ParseArray(int depth)
             {
                 var l = new List<object>();
                 _i++; // [
+                SkipWs();
+                if (_i < _s.Length && _s[_i] == ']') { _i++; return l; }
                 while (true)
                 {
+                    l.Add(ParseValue(depth + 1));
                     SkipWs();
-                    if (_i >= _s.Length) break;
-                    if (_s[_i] == ']') { _i++; break; }
-                    if (_s[_i] == ',') { _i++; continue; }
-                    l.Add(ParseValue());
+                    if (_i >= _s.Length) throw Error("unterminated array");
+                    char c = _s[_i++];
+                    if (c == ']') return l;
+                    if (c != ',') throw Error("expected ',' or ']'");
                 }
-                return l;
             }
 
             string ParseString()
             {
-                SkipWs();
-                if (_i >= _s.Length || _s[_i] != '"') return "";
-                _i++;
+                _i++; // opening quote
                 var sb = new StringBuilder();
-                while (_i < _s.Length)
+                while (true)
                 {
+                    if (_i >= _s.Length) throw Error("unterminated string");
                     char c = _s[_i++];
-                    if (c == '"') break;
-                    if (c == '\\' && _i < _s.Length)
+                    if (c == '"') return sb.ToString();
+                    if (c != '\\') { sb.Append(c); continue; }
+                    if (_i >= _s.Length) throw Error("unterminated string");
+                    char e = _s[_i++];
+                    switch (e)
                     {
-                        char e = _s[_i++];
-                        switch (e)
-                        {
-                            case 'n': sb.Append('\n'); break;
-                            case 'r': sb.Append('\r'); break;
-                            case 't': sb.Append('\t'); break;
-                            case 'b': sb.Append('\b'); break;
-                            case 'f': sb.Append('\f'); break;
-                            case 'u':
-                                if (_i + 4 <= _s.Length)
-                                {
-                                    sb.Append((char)Convert.ToInt32(_s.Substring(_i, 4), 16));
-                                    _i += 4;
-                                }
-                                break;
-                            default: sb.Append(e); break;
-                        }
+                        case 'n': sb.Append('\n'); break;
+                        case 'r': sb.Append('\r'); break;
+                        case 't': sb.Append('\t'); break;
+                        case 'b': sb.Append('\b'); break;
+                        case 'f': sb.Append('\f'); break;
+                        case 'u':
+                            if (_i + 4 > _s.Length || !int.TryParse(_s.Substring(_i, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int code))
+                                throw Error("bad \\u escape");
+                            sb.Append((char)code);
+                            _i += 4;
+                            break;
+                        default: sb.Append(e); break;
                     }
-                    else sb.Append(c);
                 }
-                return sb.ToString();
             }
 
             object ParseNumber()
@@ -131,14 +173,13 @@ namespace Brasov
                 {
                     char c = _s[_i];
                     if (c == '.' || c == 'e' || c == 'E') isFloat = true;
-                    if (char.IsDigit(c) || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') _i++;
+                    if ((c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E') _i++;
                     else break;
                 }
                 string num = _s.Substring(start, _i - start);
-                if (num.Length == 0) { _i++; return null; }
                 if (!isFloat && long.TryParse(num, NumberStyles.Integer, CultureInfo.InvariantCulture, out long l)) return l;
-                double.TryParse(num, NumberStyles.Float, CultureInfo.InvariantCulture, out double d);
-                return d;
+                if (double.TryParse(num, NumberStyles.Float, CultureInfo.InvariantCulture, out double d)) return d;
+                throw Error("bad number");
             }
         }
 

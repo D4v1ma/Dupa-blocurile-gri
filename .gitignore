@@ -47,3 +47,6 @@ dotnet/**/bin/
 dotnet/**/obj/
 dotnet/**/TestResults/
 serverdata/
+
+# Dedicated server data when run from the repository
+brasov-server-data/
