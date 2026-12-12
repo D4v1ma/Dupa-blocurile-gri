@@ -92,5 +92,9 @@ namespace UnityEngine.InputSystem
         public ButtonControl selectButton => null;
         public ButtonControl leftStickButton => null;
         public ButtonControl rightStickButton => null;
+        public void SetMotorSpeeds(float lowFrequency, float highFrequency) { }
+        public void PauseHaptics() { }
+        public void ResumeHaptics() { }
+        public void ResetHaptics() { }
     }
 }

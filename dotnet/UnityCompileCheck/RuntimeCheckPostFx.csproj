@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runtime scripts with Post Processing Stack v2 present (API surface stubbed in Stubs/). -->
+  <Import Project="UnityCheck.props" />
+  <PropertyGroup>
+    <AssemblyName>Brasov.Runtime.PostFxCheck</AssemblyName>
+    <DefineConstants>$(DefineConstants);ENABLE_INPUT_SYSTEM;BRASOV_INPUT_SYSTEM;BRASOV_PPV2</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(BrasovAssets)Runtime/**/*.cs" />
+    <Compile Include="Stubs/InputSystemStub.cs" />
+    <Compile Include="Stubs/PostProcessingStub.cs" />
+  </ItemGroup>
+</Project>

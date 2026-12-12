@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runtime scripts as the Unity Editor compiles them (UNITY_EDITOR blocks included). -->
+  <Import Project="UnityCheck.props" />
+  <PropertyGroup>
+    <AssemblyName>Brasov.Runtime.EditorBuild</AssemblyName>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;ENABLE_INPUT_SYSTEM;BRASOV_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Unity3D.SDK" Version="2021.1.14.1" ExcludeAssets="all" GeneratePathProperty="true" PrivateAssets="all" />
+    <Reference Include="UnityEditor">
+      <HintPath>$(PkgUnity3D_SDK)/lib/UnityEditor.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Compile Include="$(BrasovAssets)Runtime/**/*.cs" />
+    <Compile Include="Stubs/InputSystemStub.cs" />
+  </ItemGroup>
+</Project>

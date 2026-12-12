@@ -3,7 +3,8 @@
     "rootNamespace": "Brasov.Game",
     "references": [
         "Brasov.Core",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Postprocessing.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -27,6 +28,11 @@
             "name": "com.unity.render-pipelines.universal",
             "expression": "10.0.0",
             "define": "BRASOV_URP"
+        },
+        {
+            "name": "com.unity.postprocessing",
+            "expression": "3.0.0",
+            "define": "BRASOV_PPV2"
         }
     ],
     "noEngineReferences": false
